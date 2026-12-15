@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import Modal from '../../components/common/Modal';
-import Select from '../../components/common/Select';
 import bookApi from '../../api/bookApi';
 import borrowApi from '../../api/borrowApi';
 import userApi from '../../api/userApi';
@@ -30,6 +29,7 @@ export default function BorrowFormModal({ open, onClose, onCreated }) {
 
   useEffect(() => {
     if (!open) return;
+    setLoading(true);
     Promise.all([userApi.getAll({ role: 'member' }), bookApi.getAll()])
       .then(([members, inventory]) => {
         setReaders(members);
@@ -69,37 +69,29 @@ export default function BorrowFormModal({ open, onClose, onCreated }) {
       title="Lập phiếu mượn"
       footer={(
         <>
-          <button type="button" className="btn btn-ghost" onClick={close}>Hủy</button>
+          <button type="button" className="btn btn-secondary" onClick={close}>Hủy</button>
           <button type="button" className="btn btn-primary" onClick={submit} disabled={loading || saving || !readers.length || !books.some((book) => book.availableCopies > 0)}>
             {saving ? 'Đang lưu…' : 'Lập phiếu'}
           </button>
         </>
       )}
     >
-      {error && <div className="form-error mb-3">{error}</div>}
+      {error && <div className="alert alert-danger" role="alert">{error}</div>}
       {loading ? <div className="text-secondary">Đang tải bạn đọc và sách…</div> : (
         <div className="row g-3">
           <div className="col-12">
             <label className="form-label">Bạn đọc</label>
-            <Select
-              value={userId}
-              onChange={setUserId}
-              options={readers.map((reader) => ({ value: reader._id, label: `${reader.name}${reader.studentId ? ` · ${reader.studentId}` : ''}` }))}
-              placeholder="Chọn bạn đọc"
-            />
+            <select className="form-select" value={userId} onChange={(event) => setUserId(event.target.value)}>
+              <option value="">Chọn bạn đọc</option>
+              {readers.map((reader) => <option key={reader._id} value={reader._id}>{reader.name}{reader.studentId ? ` · ${reader.studentId}` : ''}</option>)}
+            </select>
           </div>
           <div className="col-12">
             <label className="form-label">Sách</label>
-            <Select
-              value={bookId}
-              onChange={setBookId}
-              options={books.map((book) => ({
-                value: book._id,
-                label: `${book.title} ${book.availableCopies === 0 ? '(hết sách)' : `(còn ${book.availableCopies})`}`,
-                disabled: book.availableCopies === 0,
-              }))}
-              placeholder="Chọn sách"
-            />
+            <select className="form-select" value={bookId} onChange={(event) => setBookId(event.target.value)}>
+              <option value="">Chọn sách</option>
+              {books.map((book) => <option key={book._id} value={book._id} disabled={book.availableCopies === 0}>{book.title} {book.availableCopies === 0 ? '(hết sách)' : `(còn ${book.availableCopies})`}</option>)}
+            </select>
           </div>
           <div className="col-md-6">
             <label className="form-label">Ngày lập phiếu</label>

@@ -2,11 +2,9 @@
 // Trang chủ của THỦ THƯ: việc cần làm hôm nay. TODO: gọi borrowApi + bookApi
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { IconBookUpload, IconBookDownload, IconPlus, IconId, IconBellRinging } from '@tabler/icons-react';
 import PageHeader from '../../components/common/PageHeader';
 import StatCard from '../../components/common/StatCard';
 import StatusBadge from '../../components/common/StatusBadge';
-import BookCover from '../../components/common/BookCover';
 import BorrowFormModal from '../borrows/BorrowFormModal';
 import BookFormModal from '../books/BookFormModal';
 import CardFormModal from '../cards/CardFormModal';
@@ -23,25 +21,25 @@ export default function LibrarianHomePage() {
   const lowStock = BOOKS.filter((b) => b.availableCopies <= 1);
 
   const quick = [
-    { key: 'borrow', icon: IconBookUpload, title: 'Lập phiếu mượn', text: 'Cho bạn đọc mượn sách' },
-    { key: 'return', icon: IconBookDownload, title: 'Nhận trả sách', text: 'Mở sổ mượn / trả', to: '/borrows' },
-    { key: 'book', icon: IconPlus, title: 'Nhập sách mới', text: 'Thêm vào kho' },
-    { key: 'card', icon: IconId, title: 'Cấp thẻ', text: 'Cho độc giả mới' },
+    { key: 'borrow', title: 'Lập phiếu mượn', text: 'Cho bạn đọc mượn sách' },
+    { key: 'return', title: 'Mượn / trả', text: 'Xem sổ mượn trả', to: '/borrows' },
+    { key: 'book', title: 'Thêm sách', text: 'Thêm sách vào kho' },
+    { key: 'card', title: 'Cấp thẻ', text: 'Cấp thẻ cho độc giả' },
   ];
 
   return (
     <>
-      <PageHeader title="Quầy thủ thư" subtitle="Chủ nhật, 08/11/2026 · ca sáng" />
+      <PageHeader title="Quầy thủ thư" subtitle="Các thao tác và việc cần theo dõi" />
       <div className="page-body">
         <div className="container-xl">
           <div className="row g-3 mb-4">
-            {quick.map(({ key, icon: Icon, title, text, to }) => (
+            {quick.map(({ key, title, text, to }) => (
               <div key={key} className="col-6 col-lg-3">
-                {to ? (
-                  <Link to={to} className="quick h-100"><span className="ico"><Icon size={20} /></span><b>{title}</b><span className="small text-secondary">{text}</span></Link>
-                ) : (
-                  <button type="button" className="quick w-100 h-100" onClick={() => setModal(key)}><span className="ico"><Icon size={20} /></span><b>{title}</b><span className="small text-secondary">{text}</span></button>
-                )}
+                <div className="card h-100"><div className="card-body">
+                  <h2 className="h5">{title}</h2>
+                  <p className="text-muted">{text}</p>
+                  {to ? <Link to={to} className="btn btn-outline-primary">Mở</Link> : <button type="button" className="btn btn-outline-primary" onClick={() => setModal(key)}>Mở</button>}
+                </div></div>
               </div>
             ))}
           </div>
@@ -56,41 +54,40 @@ export default function LibrarianHomePage() {
           <div className="row g-4">
             <div className="col-lg-7">
               <div className="card h-100">
-                <div className="card-header"><h3 className="card-title">Cần nhắc trả</h3></div>
-                <div className="card-body py-1">
+                <div className="card-header"><h2 className="h5 mb-0">Cần nhắc trả</h2></div>
+                <div className="list-group list-group-flush">
                   {attention.map((r) => {
                     const left = daysBetween(TODAY, r.dueDate);
                     return (
-                      <div key={r._id} className="task">
-                        <span className="avatar avatar-sm">{r.userName.charAt(0)}</span>
-                        <div className="flex-fill lh-sm">
+                      <div key={r._id} className="list-group-item d-flex flex-wrap align-items-center gap-2">
+                        <div className="flex-fill">
                           <div className="fw-bold">{r.userName}</div>
-                          <div className="small text-secondary">{r.bookTitle} · hạn {r.dueDate}</div>
+                          <div className="small text-muted">{r.bookTitle} · hạn {r.dueDate}</div>
                         </div>
                         {left < 0
                           ? <StatusBadge value="overdue" map={BORROW_STATUS} />
-                          : <span className="pill pill-amber">còn {left} ngày</span>}
-                        <button className="btn btn-sm btn-outline" type="button"><IconBellRinging size={15} className="me-1" /> Nhắc</button>
+                          : <span className="badge bg-warning text-dark">còn {left} ngày</span>}
                       </div>
                     );
                   })}
+                  {attention.length === 0 && <div className="list-group-item text-muted">Không có phiếu cần nhắc.</div>}
                 </div>
               </div>
             </div>
             <div className="col-lg-5">
               <div className="card h-100">
-                <div className="card-header"><h3 className="card-title">Sách sắp hết</h3></div>
-                <div className="card-body py-1">
+                <div className="card-header"><h2 className="h5 mb-0">Sách sắp hết</h2></div>
+                <div className="list-group list-group-flush">
                   {lowStock.map((b) => (
-                    <div key={b._id} className="task">
-                      <BookCover book={b} size="sm" />
-                      <div className="flex-fill lh-sm">
+                    <div key={b._id} className="list-group-item d-flex align-items-center gap-2">
+                      <div className="flex-fill">
                         <div className="fw-bold">{b.title}</div>
-                        <div className="small text-secondary">{b.author}</div>
+                        <div className="small text-muted">{b.author}</div>
                       </div>
-                      <span className={`pill ${b.availableCopies ? 'pill-amber' : 'pill-coral'}`}>còn {b.availableCopies}/{b.totalCopies}</span>
+                      <span className={`badge ${b.availableCopies ? 'bg-warning text-dark' : 'bg-danger'}`}>còn {b.availableCopies}/{b.totalCopies}</span>
                     </div>
                   ))}
+                  {lowStock.length === 0 && <div className="list-group-item text-muted">Không có sách sắp hết.</div>}
                 </div>
               </div>
             </div>

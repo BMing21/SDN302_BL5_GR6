@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import Modal from '../../components/common/Modal';
-import BookCover from '../../components/common/BookCover';
 import borrowApi from '../../api/borrowApi';
 import { FINE_PER_DAY } from '../../constants/sampleData';
 
@@ -20,7 +19,6 @@ export default function ReturnModal({ borrow, onClose, onDone }) {
     ? Math.max(0, daysBetween(record.dueDate, record.returnDate))
     : Math.max(0, daysBetween(record.dueDate, localToday()));
   const fine = record.status === 'returned' ? record.fine : (record.fine || lateDays * FINE_PER_DAY);
-  const book = { title: record.bookTitle, color: '#d8ff5c' };
 
   const finish = async (paidNow) => {
     setSaving(true);
@@ -59,49 +57,46 @@ export default function ReturnModal({ borrow, onClose, onDone }) {
       width={500}
       footer={fine > 0 && !record.finePaid ? (
         <>
-          <button type="button" className="btn btn-outline" onClick={() => finish(false)} disabled={saving}>Nhận trả, để nợ</button>
+          <button type="button" className="btn btn-outline-secondary" onClick={() => finish(false)} disabled={saving}>Nhận trả, để nợ</button>
           <button type="button" className="btn btn-primary" onClick={() => finish(true)} disabled={saving}>
             {saving ? 'Đang xử lý…' : returned ? 'Thu tiền phạt' : 'Đã thu tiền & nhận trả'}
           </button>
         </>
       ) : (
         <>
-          <button type="button" className="btn btn-ghost" onClick={onClose} disabled={saving}>Hủy</button>
+          <button type="button" className="btn btn-secondary" onClick={onClose} disabled={saving}>Hủy</button>
           <button type="button" className="btn btn-primary" onClick={() => finish(false)} disabled={saving}>
             {saving ? 'Đang xử lý…' : returned ? 'Đóng' : 'Xác nhận nhận trả'}
           </button>
         </>
       )}
     >
-      {error && <div className="form-error mb-3">{error}</div>}
-      <div className="d-flex gap-3 mb-4">
-        <BookCover book={book} size="sm" />
-        <div className="flex-fill">
-          <div className="fw-bold fs-3 mb-2">{record.bookTitle}</div>
+      {error && <div className="alert alert-danger" role="alert">{error}</div>}
+      <div className="mb-4">
+          <h2 className="h5 mb-2">{record.bookTitle}</h2>
           {rows.map(([label, value]) => (
             <div key={label} className="d-flex justify-content-between small py-1">
-              <span className="text-secondary">{label}</span>
+              <span className="text-muted">{label}</span>
               <span>{value}</span>
             </div>
           ))}
-        </div>
       </div>
 
       {fine > 0 ? (
-        <div className="fine-box">
+        <div className="alert alert-warning">
           <div className="d-flex justify-content-between align-items-end">
             <div>
               <div className="small fw-bold">Trả trễ {lateDays} ngày</div>
               <div className="small opacity-75">{lateDays} ngày × {money(FINE_PER_DAY)}</div>
             </div>
-            <div className="fine-amount">{money(fine)}</div>
+            <div className="h4 mb-0">{money(fine)}</div>
           </div>
           <div className="small mt-2 opacity-75">
             {returned ? 'Sách đã được nhận trả. Có thể thu tiền phạt tại quầy hoặc để độc giả nộp sau.' : 'Thu tiền mặt ngay thì bấm "Đã thu tiền". Chưa thu được thì để nợ – độc giả chưa nộp sẽ không thể mượn sách mới.'}
           </div>
         </div>
       ) : (
-        <div className="form-success">Trả đúng hạn, không có tiền phạt.</div>
+        <div className="alert alert-success mb-0">Trả đúng hạn, không có tiền phạt.</div>
       )}
     </Modal>
   );
