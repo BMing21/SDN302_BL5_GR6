@@ -1,0 +1,15 @@
+# Biến môi trường (không push)
+.env
+!.env.example
+
+# Thư viện & build
+node_modules/
+dist/
+
+# Log, file hệ thống, editor
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.claude/
