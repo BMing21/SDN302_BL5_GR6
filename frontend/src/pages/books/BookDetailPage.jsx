@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { IconArrowLeft, IconEdit, IconTrash } from '@tabler/icons-react';
-import BookCover from '../../components/common/BookCover';
 import ReviewSection from './ReviewSection';
 import BookFormModal from './BookFormModal';
 import { useAuth } from '../../context/AuthContext';
@@ -82,8 +80,8 @@ export default function BookDetailPage() {
     return (
       <div className="page-body">
         <div className="container-xl pt-4">
-          <Link to="/books" className="btn btn-ghost mb-4"><IconArrowLeft size={17} className="me-1" /> Kho sách</Link>
-          {loading ? <div className="text-secondary">Đang tải thông tin sách…</div> : <div className="form-error">{error || 'Không tìm thấy sách.'}</div>}
+          <Link to="/books" className="btn btn-outline-secondary mb-4">Kho sách</Link>
+          {loading ? <div className="text-muted">Đang tải thông tin sách…</div> : <div className="alert alert-danger">{error || 'Không tìm thấy sách.'}</div>}
         </div>
       </div>
     );
@@ -101,19 +99,21 @@ export default function BookDetailPage() {
   return (
     <div className="page-body">
       <div className="container-xl pt-4">
-        <Link to="/books" className="btn btn-ghost mb-4"><IconArrowLeft size={17} className="me-1" /> Kho sách</Link>
+        <Link to="/books" className="btn btn-outline-secondary mb-4">Kho sách</Link>
 
-        <div className="row g-5 align-items-center">
-          <div className="col-md-auto">
-            <BookCover book={book} size="lg" />
+        <div className="row g-4 align-items-start">
+          <div className="col-md-4 col-lg-3">
+            <div className="border rounded bg-light p-4 d-flex align-items-center justify-content-center text-center" style={{ minHeight: 320 }}>
+              <span className="h4">{book.title}</span>
+            </div>
           </div>
           <div className="col">
-            <span className="pill pill-lilac mb-3">{book.category}</span>
-            <h1 className="display-5 fw-bold mb-2" style={{ letterSpacing: '-0.045em' }}>{book.title}</h1>
-            <div className="text-secondary fs-3 mb-4">
-              {book.author} · <span className="stars">★ {book.rating || 5}</span>
+            <span className="badge bg-secondary mb-2">{book.category}</span>
+            <h1 className="h2 mb-2">{book.title}</h1>
+            <div className="text-muted mb-3">
+              {book.author} · <span className="text-warning">★ {book.rating || 5}</span>
             </div>
-            <p className="fs-3 text-secondary" style={{ maxWidth: '36rem' }}>
+            <p className="text-muted">
               {book.description || 'Chưa có phần giới thiệu cho cuốn sách này.'}
             </p>
 
@@ -121,16 +121,14 @@ export default function BookDetailPage() {
             <div className="d-flex flex-wrap align-items-center gap-2 my-4">
               {staff ? (
                 <>
-                  <button className="btn btn-outline btn-lg" type="button" onClick={() => setOpenForm(true)}>
-                    <IconEdit size={18} className="me-1" /> Sửa
-                  </button>
+                  <button className="btn btn-outline-primary" type="button" onClick={() => setOpenForm(true)}>Sửa</button>
                   <button
-                    className="btn btn-outline-danger btn-lg"
+                    className="btn btn-outline-danger"
                     type="button"
                     disabled={deleting}
                     onClick={handleDelete}
                   >
-                    <IconTrash size={18} className="me-1" /> {deleting ? 'Đang xóa…' : 'Xóa'}
+                    {deleting ? 'Đang xóa…' : 'Xóa'}
                   </button>
                 </>
               ) : (
@@ -145,17 +143,17 @@ export default function BookDetailPage() {
                       {requesting ? 'Đang gửi yêu cầu…' : requested ? 'Đã đặt mượn · chờ thủ thư duyệt' : 'Đặt mượn'}
                     </button>
                   ) : (
-                    <span className={`pill ${book.availableCopies ? 'pill-lime' : 'pill-coral'}`}>
+                    <span className={`badge ${book.availableCopies ? 'bg-success' : 'bg-secondary'}`}>
                       {book.availableCopies ? 'Còn trên kệ' : 'Đã hết sách'}
                     </span>
                   )}
-                  {!book.availableCopies && <span className="pill pill-coral">Đã hết sách</span>}
+                  {!book.availableCopies && <span className="badge bg-secondary">Đã hết sách</span>}
                 </>
               )}
             </div>
-            {error && <div className="form-error mb-3">{error}</div>}
+            {error && <div className="alert alert-danger mb-3">{error}</div>}
             {requested && (
-              <div className="form-success mb-3" role="status" aria-live="polite">
+              <div className="alert alert-success mb-3" role="status" aria-live="polite">
                 Yêu cầu đặt mượn <strong>{book.title}</strong> đã được gửi và đang chờ thủ thư duyệt. Bạn sẽ nhận sách tại quầy sau khi được duyệt.{' '}
                 <Link to="/dashboard">Theo dõi yêu cầu</Link>
               </div>
@@ -187,7 +185,7 @@ export default function BookDetailPage() {
           </div>
         </div>
 
-        <div className="mt-6 pt-5">
+        <div className="mt-5 pt-3">
           <ReviewSection
             bookId={book._id}
             onReviewAdded={() => fetchBookDetail()}

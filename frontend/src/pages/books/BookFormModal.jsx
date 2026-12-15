@@ -140,7 +140,7 @@ export default function BookFormModal({ open, onClose, book, onSuccess }) {
       title={book ? 'Sửa thông tin sách' : 'Thêm sách mới'}
       footer={
         <>
-          <button type="button" className="btn btn-ghost" onClick={onClose} disabled={loading}>
+          <button type="button" className="btn btn-secondary" onClick={onClose} disabled={loading}>
             Hủy
           </button>
           <button type="button" className="btn btn-primary" onClick={handleSubmit} disabled={loading}>
@@ -153,7 +153,7 @@ export default function BookFormModal({ open, onClose, book, onSuccess }) {
       <form onSubmit={handleSubmit}>
         <div className="row g-3">
           <div className="col-12">
-            <label className="form-label required">Tên sách</label>
+            <label className="form-label">Tên sách</label>
             <input
               className="form-control"
               value={form.title}
@@ -163,7 +163,7 @@ export default function BookFormModal({ open, onClose, book, onSuccess }) {
             />
           </div>
           <div className="col-md-7">
-            <label className="form-label required">Tác giả</label>
+            <label className="form-label">Tác giả</label>
             <input
               className="form-control"
               value={form.author}
@@ -183,7 +183,7 @@ export default function BookFormModal({ open, onClose, book, onSuccess }) {
             />
           </div>
           <div className="col-md-7">
-            <label className="form-label required">Danh mục</label>
+            <label className="form-label">Danh mục</label>
             <select
               className="form-select"
               value={form.category}
@@ -199,7 +199,7 @@ export default function BookFormModal({ open, onClose, book, onSuccess }) {
             </select>
           </div>
           <div className="col-md-5">
-            <label className="form-label required">Tổng số lượng</label>
+            <label className="form-label">Tổng số lượng</label>
             <input
               type="number"
               min="0"
@@ -211,7 +211,7 @@ export default function BookFormModal({ open, onClose, book, onSuccess }) {
           </div>
           {book && (
             <div className="col-md-5">
-              <label className="form-label required">Khả dụng trên kệ</label>
+              <label className="form-label">Khả dụng trên kệ</label>
               <input
                 type="number"
                 min="0"
