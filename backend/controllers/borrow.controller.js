@@ -581,6 +581,143 @@ exports.borrowBook = async (req, res, next) => {
     }
 };
 
+
+exports.returnBook = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                error: "Borrow ID không hợp lệ",
+            });
+        }
+
+        const borrow = await Borrow.findOne({
+            _id: id,
+            status: { $in: ["borrowed", "overdue"] },
+        });
+
+        if (!borrow) {
+            return res.status(404).json({
+                error: "Không tìm thấy phiếu đang mượn để trả sách",
+            });
+        }
+
+        if (!isValidDate(borrow.dueDate)) {
+            return res.status(400).json({
+                error: "Ngày phải trả của phiếu không hợp lệ",
+            });
+        }
+
+        const book = await Book.findById(borrow.bookId).lean();
+
+        if (!book) {
+            return res.status(404).json({
+                error: "Không tìm thấy sách trong hệ thống",
+            });
+        }
+
+        const returnDate = today();
+        const lateDays = daysBetween(borrow.dueDate, returnDate);
+        const fine = lateDays * FINE_PER_DAY;
+
+        const returnedBorrow = await Borrow.findOneAndUpdate(
+            {
+                _id: id,
+                status: { $in: ["borrowed", "overdue"] },
+            },
+            {
+                $set: {
+                    status: "returned",
+                    returnDate,
+                    fine,
+                    finePaid: fine === 0,
+                    finePaidAt: null,
+                },
+            },
+            {
+                new: true,
+                runValidators: true,
+            }
+        );
+
+        if (!returnedBorrow) {
+            return res.status(409).json({
+                error: "Phiếu mượn đã được xử lý trả sách trước đó",
+            });
+        }
+
+        try {
+            const updatedBook = await Book.findByIdAndUpdate(
+                returnedBorrow.bookId,
+                {
+                    $inc: {
+                        availableCopies: 1,
+                    },
+                },
+                {
+                    new: true,
+                }
+            );
+
+            if (!updatedBook) {
+                await Borrow.updateOne(
+                    {
+                        _id: id,
+                        status: "returned",
+                        returnDate,
+                    },
+                    {
+                        $set: {
+                            status: borrow.status,
+                            returnDate: null,
+                            fine: 0,
+                            finePaid: false,
+                            finePaidAt: null,
+                        },
+                    }
+                );
+
+                return res.status(404).json({
+                    error: "Không thể cập nhật số lượng sách trong kho",
+                });
+            }
+
+            return res.status(200).json({
+                message: "Trả sách thành công",
+                data: {
+                    borrow: toBorrowResponse(returnedBorrow),
+                    lateDays,
+                    fine,
+                    availableCopies: updatedBook.availableCopies,
+                },
+            });
+        } catch (error) {
+            await Borrow.updateOne(
+                {
+                    _id: id,
+                    status: "returned",
+                    returnDate,
+                },
+                {
+                    $set: {
+                        status: borrow.status,
+                        returnDate: null,
+                        fine: 0,
+                        finePaid: false,
+                        finePaidAt: null,
+                    },
+                }
+            );
+
+            throw error;
+        }
+    } catch (error) {
+        next(error);
+    }
+};
+
+
 exports.today = today;
 exports.isValidDate = isValidDate;
 exports.daysBetween = daysBetween;

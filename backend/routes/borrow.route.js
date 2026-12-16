@@ -8,8 +8,8 @@ const {
     approveRequest,
     rejectRequest,
     borrowBook,
+    returnBook,
 } = require("../controllers/borrow.controller");
-
 const {
     authenticate,
     authorize,
@@ -51,6 +51,13 @@ router.delete(
     authenticate,
     authorize("member"),
     asyncHandler(cancelRequest)
+);
+
+router.put(
+    "/:id/return",
+    authenticate,
+    authorize("librarian", "admin"),
+    asyncHandler(returnBook)
 );
 
 module.exports = router;
