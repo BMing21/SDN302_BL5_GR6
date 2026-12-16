@@ -7,6 +7,26 @@ import { ROLE_LABELS } from '../../constants/sampleData';
 
 const EMPTY_FORM = { name: '', email: '', role: 'member', studentId: '', phone: '', password: '' };
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_REGEX = /^0\d{9}$/;
+const STUDENT_ID_REGEX = /^[A-Za-z0-9-]{2,20}$/;
+
+// Giống quy tắc ở backend (user.controller.js) - trả về câu lỗi hoặc null
+const validate = (form) => {
+  const name = form.name.trim();
+  const email = form.email.trim();
+  const phone = form.phone.trim();
+  const studentId = form.studentId.trim();
+
+  if (name.length < 2 || name.length > 100) return 'Họ tên phải từ 2 đến 100 ký tự';
+  if (!email) return 'Vui lòng nhập email';
+  if (!EMAIL_REGEX.test(email)) return 'Email không hợp lệ';
+  if (phone && !PHONE_REGEX.test(phone)) return 'Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 0';
+  if (studentId && !STUDENT_ID_REGEX.test(studentId)) return 'MSSV / Mã NV chỉ gồm chữ, số, dấu gạch ngang (2–20 ký tự)';
+  if (form.password && form.password.length < 6) return 'Mật khẩu phải có ít nhất 6 ký tự';
+  return null;
+};
+
 export default function MemberFormModal({ onClose, onSaved }) {
   const [form, setForm] = useState(EMPTY_FORM);
   const [error, setError] = useState('');
@@ -20,8 +40,9 @@ export default function MemberFormModal({ onClose, onSaved }) {
     e.preventDefault();
     setError('');
 
-    if (!form.name.trim() || !form.email.trim()) {
-      setError('Vui lòng nhập họ tên và email');
+    const invalid = validate(form);
+    if (invalid) {
+      setError(invalid);
       return;
     }
 

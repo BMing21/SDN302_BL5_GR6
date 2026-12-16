@@ -6,6 +6,38 @@ const User = require('../models/user.model');
 // Các trường được phép sửa (không cho sửa email, password qua API này)
 const pickProfile = ({ name, phone, studentId }) => ({ name, phone, studentId });
 
+// ===== Kiểm tra dữ liệu nhập (Người 5) =====
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_REGEX = /^0\d{9}$/;               // 10 số, bắt đầu bằng 0
+const STUDENT_ID_REGEX = /^[A-Z0-9-]{2,20}$/; // VD: SE170001, LIB-01
+
+// Bỏ khoảng trắng 2 đầu; chuỗi rỗng -> undefined (không lưu vào CSDL)
+const clean = (value) => {
+    if (value === undefined || value === null) return undefined;
+    const text = String(value).trim();
+    return text === '' ? undefined : text;
+};
+
+// Trả về câu báo lỗi đầu tiên, hoặc null nếu dữ liệu hợp lệ
+const validateProfile = ({ name, email, phone, studentId }, { requireEmail = false } = {}) => {
+    if (!name || name.length < 2 || name.length > 100) return 'Họ tên phải từ 2 đến 100 ký tự';
+    if (requireEmail && !email) return 'Vui lòng nhập email';
+    if (email && !EMAIL_REGEX.test(email)) return 'Email không hợp lệ';
+    if (phone && !PHONE_REGEX.test(phone)) return 'Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 0';
+    if (studentId && !STUDENT_ID_REGEX.test(studentId)) {
+        return 'MSSV / Mã NV chỉ gồm chữ, số, dấu gạch ngang (2–20 ký tự)';
+    }
+    return null;
+};
+
+// MSSV đã có người khác dùng chưa (excludeId: bỏ qua chính người đang sửa)
+const isStudentIdTaken = async (studentId, excludeId = null) => {
+    if (!studentId) return false;
+    const filter = { studentId };
+    if (excludeId) filter._id = { $ne: excludeId };
+    return Boolean(await User.exists(filter));
+};
+
 // [GET] /api/users?role=member&keyword=nam
 // admin: xem tất cả · librarian: chỉ xem độc giả (để lập phiếu mượn, cấp thẻ)
 exports.getUsers = async (req, resp, next) => {
@@ -53,10 +85,15 @@ exports.getUserById = async (req, resp, next) => {
 // [POST] /api/users (admin) - tạo tài khoản với vai trò bất kỳ
 exports.createUser = async (req, resp, next) => {
     try {
-        const { name, email, password, role } = req.body;
+        const name = clean(req.body.name);
+        const email = clean(req.body.email)?.toLowerCase();
+        const phone = clean(req.body.phone);
+        const studentId = clean(req.body.studentId)?.toUpperCase();
+        const { password, role } = req.body;
 
-        if (!name || !email) {
-            return resp.status(400).json({ error: 'Vui lòng nhập họ tên và email' });
+        const invalid = validateProfile({ name, email, phone, studentId }, { requireEmail: true });
+        if (invalid) {
+            return resp.status(400).json({ error: invalid });
         }
         if (role && !User.ROLES.includes(role)) {
             return resp.status(400).json({ error: `Vai trò không hợp lệ: ${role}` });
@@ -65,14 +102,18 @@ exports.createUser = async (req, resp, next) => {
             return resp.status(400).json({ error: 'Mật khẩu phải có ít nhất 6 ký tự' });
         }
 
-        const existed = await User.findOne({ email: email.toLowerCase().trim() });
-        if (existed) {
+        if (await User.exists({ email })) {
             return resp.status(400).json({ error: `Email ${email} đã được sử dụng` });
+        }
+        if (await isStudentIdTaken(studentId)) {
+            return resp.status(400).json({ error: `MSSV / Mã NV ${studentId} đã được sử dụng` });
         }
 
         const user = await User.create({
-            ...pickProfile(req.body),
+            name,
             email,
+            phone,
+            studentId,
             role: role || 'member',
             password: await bcrypt.hash(password || 'password123', 10),
         });
