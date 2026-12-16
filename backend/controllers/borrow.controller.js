@@ -718,6 +718,91 @@ exports.returnBook = async (req, res, next) => {
 };
 
 
+exports.extendBorrow = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+        const userId = req.user.id;
+        const currentDate = today();
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                error: "Borrow ID không hợp lệ",
+            });
+        }
+
+        const borrow = await Borrow.findOne({
+            _id: id,
+            userId,
+            status: "borrowed",
+        });
+
+        if (!borrow) {
+            return res.status(404).json({
+                error: "Không tìm thấy phiếu mượn hợp lệ của bạn",
+            });
+        }
+
+        if (!isValidDate(borrow.dueDate)) {
+            return res.status(400).json({
+                error: "Ngày phải trả của phiếu không hợp lệ",
+            });
+        }
+
+        if (borrow.dueDate < currentDate) {
+            return res.status(400).json({
+                error: "Sách đã quá hạn, không thể gia hạn",
+            });
+        }
+
+        if (borrow.renewalCount >= 1) {
+            return res.status(400).json({
+                error: "Mỗi phiếu chỉ được gia hạn một lần",
+            });
+        }
+
+        const newDueDate = addDays(
+            borrow.dueDate,
+            RENEWAL_DAYS
+        );
+
+        const renewedBorrow = await Borrow.findOneAndUpdate(
+            {
+                _id: id,
+                userId,
+                status: "borrowed",
+                dueDate: borrow.dueDate,
+                renewalCount: { $lt: 1 },
+            },
+            {
+                $set: {
+                    dueDate: newDueDate,
+                },
+                $inc: {
+                    renewalCount: 1,
+                },
+            },
+            {
+                new: true,
+                runValidators: true,
+            }
+        );
+
+        if (!renewedBorrow) {
+            return res.status(409).json({
+                error: "Phiếu đã được gia hạn hoặc thay đổi trước đó",
+            });
+        }
+
+        return res.status(200).json({
+            message: "Gia hạn sách thành công",
+            data: toBorrowResponse(renewedBorrow),
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+
 exports.today = today;
 exports.isValidDate = isValidDate;
 exports.daysBetween = daysBetween;

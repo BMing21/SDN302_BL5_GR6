@@ -9,6 +9,7 @@ const {
     rejectRequest,
     borrowBook,
     returnBook,
+    extendBorrow,
 } = require("../controllers/borrow.controller");
 const {
     authenticate,
@@ -58,6 +59,13 @@ router.put(
     authenticate,
     authorize("librarian", "admin"),
     asyncHandler(returnBook)
+);
+
+router.patch(
+    "/:id/extend",
+    authenticate,
+    authorize("member"),
+    asyncHandler(extendBorrow)
 );
 
 module.exports = router;
