@@ -1,28 +1,80 @@
-const express = require('express');
+
+const express = require("express");
 const router = express.Router();
+
 const {
     requestBorrow,
     cancelRequest,
-} = require('../controllers/borrow.controller');
-const { authenticate, authorize } = require('../middlewares/auth.middleware');
+    approveRequest,
+    rejectRequest,
+    borrowBook,
+    returnBook,
+    extendBorrow,
+    payFine,
+} = require("../controllers/borrow.controller");
+const {
+    authenticate,
+    authorize,
+} = require("../middlewares/auth.middleware");
 
 const asyncHandler = (fn) => (req, res, next) =>
     Promise.resolve(fn(req, res, next)).catch(next);
 
-// [POST] /api/borrows/request
 router.post(
-    '/request',
+    "/",
     authenticate,
-    authorize('member'),
+    authorize("librarian", "admin"),
+    asyncHandler(borrowBook)
+);
+
+router.post(
+    "/request",
+    authenticate,
+    authorize("member"),
     asyncHandler(requestBorrow)
 );
 
-// [DELETE] /api/borrows/:id
-router.delete(
-    '/:id',
+router.patch(
+    "/:id/approve",
     authenticate,
-    authorize('member'),
+    authorize("librarian", "admin"),
+    asyncHandler(approveRequest)
+);
+
+router.patch(
+    "/:id/reject",
+    authenticate,
+    authorize("librarian", "admin"),
+    asyncHandler(rejectRequest)
+);
+
+router.delete(
+    "/:id",
+    authenticate,
+    authorize("member"),
     asyncHandler(cancelRequest)
 );
+
+router.put(
+    "/:id/return",
+    authenticate,
+    authorize("librarian", "admin"),
+    asyncHandler(returnBook)
+);
+
+router.patch(
+    "/:id/extend",
+    authenticate,
+    authorize("member"),
+    asyncHandler(extendBorrow)
+);
+
+router.patch(
+    "/:id/pay-fine",
+    authenticate,
+    authorize("librarian", "admin"),
+    asyncHandler(payFine)
+);
+
 
 module.exports = router;
