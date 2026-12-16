@@ -1,14 +1,23 @@
 // controllers/review.controller.js - Quản lý đánh giá sách
-// Người phụ trách: Người 2
+// Người phụ trách: Người 3
 const mongoose = require('mongoose');
 const Review = require('../models/review.model');
 const Book = require('../models/book.model');
 const Borrow = require('../models/borrow.model');
 
-// [GET] /api/reviews?bookId=...
+const recalculateBookRating = async (bookId) => {
+    const reviews = await Review.find({ bookId });
+    const avgRating = reviews.length > 0
+        ? Number((reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1))
+        : 5;
+    await Book.findByIdAndUpdate(bookId, { rating: avgRating });
+    return avgRating;
+};
+
+// [GET] /api/reviews?bookId=...&rating=...&sort=newest|highest|lowest
 exports.getReviews = async (req, resp, next) => {
     try {
-        const { bookId } = req.query;
+        const { bookId, rating, sort } = req.query;
         const filter = {};
 
         if (bookId) {
@@ -18,9 +27,23 @@ exports.getReviews = async (req, resp, next) => {
             filter.bookId = bookId;
         }
 
+        if (rating !== undefined && rating !== '') {
+            const numericRating = Number(rating);
+            if (!Number.isInteger(numericRating) || numericRating < 1 || numericRating > 5) {
+                return resp.status(400).json({ error: 'Số sao lọc phải từ 1 đến 5' });
+            }
+            filter.rating = numericRating;
+        }
+
+        const sortOption = sort === 'highest'
+            ? { rating: -1, createdAt: -1 }
+            : sort === 'lowest'
+                ? { rating: 1, createdAt: -1 }
+                : { createdAt: -1 };
+
         const reviews = await Review.find(filter)
             .populate('userId', 'name email avatar')
-            .sort({ createdAt: -1 });
+            .sort(sortOption);
 
         const formatted = reviews.map((r) => {
             const obj = r.toObject();
@@ -85,21 +108,58 @@ exports.createReview = async (req, resp, next) => {
                 rating: numericRating,
                 comment: comment.trim(),
             },
-            { new: true, upsert: true, runValidators: true }
+            { returnDocument: 'after', upsert: true, runValidators: true }
         );
 
-        // Cập nhật lại điểm đánh giá trung bình cho cuốn sách
-        const allReviews = await Review.find({ bookId });
-        if (allReviews.length > 0) {
-            const avgRating = Number(
-                (allReviews.reduce((sum, r) => sum + r.rating, 0) / allReviews.length).toFixed(1)
-            );
-            await Book.findByIdAndUpdate(bookId, { rating: avgRating });
-        }
+        await recalculateBookRating(bookId);
 
         return resp.status(201).json({
             ...review.toObject(),
             userName: req.user.name,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+// [PUT] /api/reviews/:id - Sửa đánh giá (chỉ chính chủ)
+exports.updateReview = async (req, resp, next) => {
+    try {
+        const { id } = req.params;
+        const { rating, comment } = req.body;
+        const userId = req.user?.id;
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return resp.status(400).json({ error: `Invalid reviewId: ${id}` });
+        }
+
+        const numericRating = Number(rating);
+        if (!Number.isInteger(numericRating) || numericRating < 1 || numericRating > 5) {
+            return resp.status(400).json({ error: 'Đánh giá phải là số nguyên từ 1 đến 5 sao' });
+        }
+        if (!comment || !comment.trim()) {
+            return resp.status(400).json({ error: 'Vui lòng nhập nội dung đánh giá' });
+        }
+
+        const review = await Review.findById(id);
+        if (!review) {
+            return resp.status(404).json({ error: 'Không tìm thấy đánh giá cần sửa' });
+        }
+
+        if (review.userId.toString() !== String(userId)) {
+            return resp.status(403).json({ error: 'Bạn chỉ có thể sửa đánh giá của chính mình' });
+        }
+
+        review.rating = numericRating;
+        review.comment = comment.trim();
+        review.userName = req.user.name || review.userName;
+        await review.save();
+
+        await recalculateBookRating(review.bookId);
+
+        return resp.status(200).json({
+            ...review.toObject(),
+            userName: review.userName,
         });
     } catch (error) {
         next(error);
@@ -123,19 +183,13 @@ exports.deleteReview = async (req, resp, next) => {
         }
 
         // Chỉ chủ đánh giá hoặc admin/thủ thư mới có quyền xóa
-        if (review.userId.toString() !== userId && !['admin', 'librarian'].includes(userRole)) {
+        if (review.userId.toString() !== String(userId) && !['admin', 'librarian'].includes(userRole)) {
             return resp.status(403).json({ error: 'Bạn không có quyền xóa đánh giá này' });
         }
 
         const bookId = review.bookId;
         await Review.findByIdAndDelete(id);
-
-        // Tính lại điểm trung bình sau khi xóa
-        const remainingReviews = await Review.find({ bookId });
-        const avgRating = remainingReviews.length > 0
-            ? Number((remainingReviews.reduce((sum, r) => sum + r.rating, 0) / remainingReviews.length).toFixed(1))
-            : 5;
-        await Book.findByIdAndUpdate(bookId, { rating: avgRating });
+        await recalculateBookRating(bookId);
 
         return resp.status(200).json({ message: 'Đã xóa đánh giá thành công' });
     } catch (error) {

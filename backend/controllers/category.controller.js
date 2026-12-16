@@ -1,24 +1,35 @@
-// Người phụ trách: Người 2
+// Người phụ trách: Người 3 (Danh mục sách)
 const mongoose = require('mongoose');
 const Category = require('../models/category.model');
 const Book = require('../models/book.model');
 
-// [GET] /api/categories - Lấy danh sách danh mục kèm số lượng sách
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// [GET] /api/categories?search=... - Lấy danh sách danh mục kèm số lượng sách
 exports.getCategories = async (req, resp, next) => {
     try {
-        const categories = await Category.find().sort({ name: 1 });
+        const search = req.query.search?.trim();
+        const filter = search
+            ? {
+                  $or: [
+                      { name: { $regex: escapeRegex(search), $options: 'i' } },
+                      { description: { $regex: escapeRegex(search), $options: 'i' } },
+                  ],
+              }
+            : {};
 
-        // Đếm số lượng đầu sách thuộc từng danh mục
-        const categoriesWithCount = await Promise.all(
-            categories.map(async (cat) => {
-                const bookCount = await Book.countDocuments({ category: cat.name });
-                const catObj = cat.toObject();
-                return {
-                    ...catObj,
-                    bookCount,
-                };
-            })
-        );
+        const [categories, counts] = await Promise.all([
+            Category.find(filter).sort({ name: 1 }),
+            Book.aggregate([
+                { $group: { _id: '$category', count: { $sum: 1 } } },
+            ]),
+        ]);
+
+        const countMap = new Map(counts.map((item) => [item._id, item.count]));
+        const categoriesWithCount = categories.map((cat) => ({
+            ...cat.toObject(),
+            bookCount: countMap.get(cat.name) || 0,
+        }));
 
         return resp.status(200).json(categoriesWithCount);
     } catch (error) {
@@ -36,7 +47,9 @@ exports.createCategory = async (req, resp, next) => {
         }
 
         const trimmedName = name.trim();
-        const existing = await Category.findOne({ name: trimmedName });
+        const existing = await Category.findOne({
+            name: { $regex: `^${escapeRegex(trimmedName)}$`, $options: 'i' },
+        });
         if (existing) {
             return resp.status(400).json({ error: `Danh mục "${trimmedName}" đã tồn tại` });
         }
@@ -71,11 +84,18 @@ exports.updateCategory = async (req, resp, next) => {
         }
 
         const oldName = category.name;
-        if (name && name.trim() !== '') {
-            const trimmedName = name.trim();
+        if (name !== undefined) {
+            const trimmedName = String(name).trim();
+            if (!trimmedName) {
+                return resp.status(400).json({ error: 'Tên danh mục không được để trống' });
+            }
+
             // Nếu đổi tên, kiểm tra tên mới có bị trùng không
             if (trimmedName.toLowerCase() !== oldName.toLowerCase()) {
-                const duplicate = await Category.findOne({ _id: { $ne: id }, name: trimmedName });
+                const duplicate = await Category.findOne({
+                    _id: { $ne: id },
+                    name: { $regex: `^${escapeRegex(trimmedName)}$`, $options: 'i' },
+                });
                 if (duplicate) {
                     return resp.status(400).json({ error: `Danh mục "${trimmedName}" đã tồn tại` });
                 }
@@ -84,15 +104,14 @@ exports.updateCategory = async (req, resp, next) => {
         }
 
         if (description !== undefined) {
-            category.description = description.trim();
-        }
-
-        // Đồng bộ tên danh mục mới sang các cuốn sách cũ
-        if (category.name !== oldName) {
-            await Book.updateMany({ category: oldName }, { category: category.name });
+            category.description = String(description).trim();
         }
 
         await category.save();
+
+        if (category.name !== oldName) {
+            await Book.updateMany({ category: oldName }, { category: category.name });
+        }
 
         const bookCount = await Book.countDocuments({ category: category.name });
         return resp.status(200).json({

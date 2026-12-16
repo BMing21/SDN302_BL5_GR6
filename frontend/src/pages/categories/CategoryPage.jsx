@@ -1,4 +1,4 @@
-// Người phụ trách: Người 2 (Kho sách)
+// Người phụ trách: Người 3 (Danh mục sách)
 import { useEffect, useState } from 'react';
 import PageHeader from '../../components/common/PageHeader';
 import categoryApi from '../../api/categoryApi';
@@ -8,6 +8,8 @@ export default function CategoryPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [actionError, setActionError] = useState('');
+  const [actionSuccess, setActionSuccess] = useState('');
+  const [search, setSearch] = useState('');
 
   // Form state
   const [name, setName] = useState('');
@@ -15,11 +17,12 @@ export default function CategoryPage() {
   const [editingId, setEditingId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const fetchCategories = async () => {
+  const fetchCategories = async (keyword = search) => {
     try {
       setLoading(true);
       setError('');
-      const data = await categoryApi.getAll();
+      const params = keyword.trim() ? { search: keyword.trim() } : undefined;
+      const data = await categoryApi.getAll(params);
       setCategories(Array.isArray(data) ? data : []);
     } catch (err) {
       setError(err.message || 'Không thể tải danh sách danh mục');
@@ -29,8 +32,11 @@ export default function CategoryPage() {
   };
 
   useEffect(() => {
-    fetchCategories();
-  }, []);
+    const timer = setTimeout(() => {
+      fetchCategories(search);
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   const resetForm = () => {
     setName('');
@@ -44,6 +50,7 @@ export default function CategoryPage() {
     setName(cat.name);
     setDescription(cat.description || '');
     setActionError('');
+    setActionSuccess('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -56,15 +63,24 @@ export default function CategoryPage() {
 
     setSubmitting(true);
     setActionError('');
+    setActionSuccess('');
 
     try {
       if (editingId) {
-        await categoryApi.update(editingId, { name: name.trim(), description: description.trim() });
+        await categoryApi.update(editingId, {
+          name: name.trim(),
+          description: description.trim(),
+        });
+        setActionSuccess('Đã cập nhật danh mục thành công.');
       } else {
-        await categoryApi.create({ name: name.trim(), description: description.trim() });
+        await categoryApi.create({
+          name: name.trim(),
+          description: description.trim(),
+        });
+        setActionSuccess('Đã thêm danh mục mới thành công.');
       }
       resetForm();
-      await fetchCategories();
+      await fetchCategories(search);
     } catch (err) {
       setActionError(err.message || 'Đã xảy ra lỗi khi lưu danh mục');
     } finally {
@@ -75,10 +91,12 @@ export default function CategoryPage() {
   const handleDelete = async (cat) => {
     if (window.confirm(`Bạn có chắc chắn muốn xóa danh mục "${cat.name}"?`)) {
       setActionError('');
+      setActionSuccess('');
       try {
         await categoryApi.delete(cat._id);
         if (editingId === cat._id) resetForm();
-        await fetchCategories();
+        setActionSuccess(`Đã xóa danh mục "${cat.name}".`);
+        await fetchCategories(search);
       } catch (err) {
         setActionError(err.message || 'Không thể xóa danh mục này');
       }
@@ -96,6 +114,11 @@ export default function CategoryPage() {
           {actionError && (
             <div className="alert alert-danger mb-4" role="alert">
               {actionError}
+            </div>
+          )}
+          {actionSuccess && (
+            <div className="alert alert-success mb-4" role="status">
+              {actionSuccess}
             </div>
           )}
 
@@ -163,6 +186,26 @@ export default function CategoryPage() {
             </div>
 
             <div className="col-lg-8">
+              <div className="input-group mb-3">
+                <input
+                  type="search"
+                  className="form-control"
+                  placeholder="Tìm kiếm danh mục theo tên hoặc mô tả…"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  aria-label="Tìm kiếm danh mục"
+                />
+                {search && (
+                  <button
+                    className="btn btn-outline-secondary"
+                    type="button"
+                    onClick={() => setSearch('')}
+                  >
+                    Xóa lọc
+                  </button>
+                )}
+              </div>
+
               {loading ? (
                 <div className="text-center py-5 text-secondary">Đang tải danh mục…</div>
               ) : error ? (
@@ -170,23 +213,47 @@ export default function CategoryPage() {
               ) : categories.length === 0 ? (
                 <div className="card">
                   <div className="card-body text-center py-5 text-muted">
-                    Chưa có danh mục nào. Hãy tạo danh mục đầu tiên ở bên trái!
+                    {search.trim()
+                      ? `Không tìm thấy danh mục nào khớp với "${search.trim()}".`
+                      : 'Chưa có danh mục nào. Hãy tạo danh mục đầu tiên ở bên trái!'}
                   </div>
                 </div>
               ) : (
                 <div className="card">
                   <div className="table-responsive">
                     <table className="table table-striped table-hover mb-0">
-                      <thead><tr><th>Danh mục</th><th>Mô tả</th><th>Số đầu sách</th><th>Thao tác</th></tr></thead>
+                      <thead>
+                        <tr>
+                          <th>Danh mục</th>
+                          <th>Mô tả</th>
+                          <th>Số đầu sách</th>
+                          <th>Thao tác</th>
+                        </tr>
+                      </thead>
                       <tbody>
                         {categories.map((category) => (
-                          <tr key={category._id} className={editingId === category._id ? 'table-active' : ''}>
+                          <tr
+                            key={category._id}
+                            className={editingId === category._id ? 'table-active' : ''}
+                          >
                             <td className="fw-bold">{category.name}</td>
                             <td>{category.description || 'Không có mô tả'}</td>
                             <td>{category.bookCount || 0}</td>
                             <td className="text-nowrap">
-                              <button className="btn btn-sm btn-outline-primary me-1" type="button" onClick={() => handleStartEdit(category)}>Sửa</button>
-                              <button className="btn btn-sm btn-outline-danger" type="button" onClick={() => handleDelete(category)}>Xóa</button>
+                              <button
+                                className="btn btn-sm btn-outline-primary me-1"
+                                type="button"
+                                onClick={() => handleStartEdit(category)}
+                              >
+                                Sửa
+                              </button>
+                              <button
+                                className="btn btn-sm btn-outline-danger"
+                                type="button"
+                                onClick={() => handleDelete(category)}
+                              >
+                                Xóa
+                              </button>
                             </td>
                           </tr>
                         ))}
