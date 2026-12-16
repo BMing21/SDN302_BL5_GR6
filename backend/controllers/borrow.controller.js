@@ -4,11 +4,13 @@ const Borrow = require("../models/borrow.model");
 const Book = require("../models/book.model");
 const User = require("../models/user.model");
 const Card = require("../models/card.model");
+const {
+    finePerDay: FINE_PER_DAY,
+    maxActiveBorrows: MAX_ACTIVE_BORROWS,
+    borrowDays: BORROW_DAYS,
+    renewalDays: RENEWAL_DAYS,
+} = require("../config/libraryPolicy");
 
-const FINE_PER_DAY = 5000;
-const MAX_ACTIVE_BORROWS = 5;
-const BORROW_DAYS = 14;
-const RENEWAL_DAYS = 7;
 const ACTIVE_BORROW_STATUSES = ["pending", "borrowed", "overdue"];
 const MS_PER_DAY = 86400000;
 

@@ -17,7 +17,9 @@ npm install
 npm run dev          # http://localhost:5173
 ```
 
-Tài khoản mẫu (mật khẩu `password123`): `admin@library.edu.vn`, `librarian@library.edu.vn`, `manager@library.edu.vn`, `namlh@fpt.edu.vn`
+Tài khoản mẫu được tạo bằng `SEED_PASSWORD` trong `backend/.env`; không có mật khẩu mẫu mặc định. Chỉ chạy seed với mật khẩu bạn tự đặt (ít nhất 6 ký tự).
+
+Các quy tắc mượn sách có thể cấu hình qua biến môi trường: `FINE_PER_DAY`, `MAX_ACTIVE_BORROWS`, `BORROW_DAYS`, `RENEWAL_DAYS` ở backend và các biến `VITE_*` tương ứng ở frontend. Giá trị mẫu nằm trong `.env.example`.
 
 ## Cấu trúc
 ```text

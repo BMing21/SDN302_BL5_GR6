@@ -9,6 +9,7 @@ import cardApi from '../../api/cardApi';
 import borrowApi from '../../api/borrowApi';
 import StatusBadge from '../../components/common/StatusBadge';
 import { BORROW_STATUS, FINE_PER_DAY, FINE_STATUS } from '../../constants/sampleData';
+import { LIBRARY_POLICY } from '../../constants/libraryPolicy';
 
 const localToday = () => {
   const date = new Date();
@@ -42,7 +43,7 @@ export default function ReaderHomePage() {
   const lateCount = loans.filter((borrow) => borrow.status === 'overdue' || lateDays(borrow) > 0).length;
 
   const handleExtend = async (borrow) => {
-    if (!window.confirm(`Gia hạn sách "${borrow.bookTitle}" thêm 7 ngày?`)) return;
+    if (!window.confirm(`Gia hạn sách "${borrow.bookTitle}" thêm ${LIBRARY_POLICY.renewalDays} ngày?`)) return;
     setRenewing(borrow._id);
     setError('');
     try {
@@ -73,7 +74,7 @@ export default function ReaderHomePage() {
     <>
       <PageHeader
         title={`Chào ${user.name.split(' ').pop()}.`}
-        subtitle={`Bạn đang mượn ${loans.length}/5 cuốn${lateCount ? ` · ${lateCount} cuốn quá hạn` : ''}`}
+        subtitle={`Bạn đang mượn ${loans.length}/${LIBRARY_POLICY.maxActiveBorrows} cuốn${lateCount ? ` · ${lateCount} cuốn quá hạn` : ''}`}
         actions={<Link to="/books" className="btn btn-primary">Tìm sách mới</Link>}
       />
       <div className="py-3">
@@ -95,7 +96,7 @@ export default function ReaderHomePage() {
                 </div>
               )}
               <div className="row g-3">
-                <div className="col-6"><StatCard label="Đang mượn" value={`${loans.length}/5`} /></div>
+                <div className="col-6"><StatCard label="Đang mượn" value={`${loans.length}/${LIBRARY_POLICY.maxActiveBorrows}`} /></div>
                 <div className="col-6">
                   <StatCard
                     label="Phạt chưa nộp"
@@ -125,7 +126,7 @@ export default function ReaderHomePage() {
                   const late = lateDays(borrow);
                   const left = daysBetween(today, borrow.dueDate);
                   const elapsedDays = Math.max(0, daysBetween(borrow.borrowDate, today));
-                  const used = Math.min(100, (elapsedDays / 14) * 100);
+                  const used = Math.min(100, (elapsedDays / LIBRARY_POLICY.borrowDays) * 100);
                   const book = { title: borrow.bookTitle, author: '', color: '#d8ff5c' };
                   return (
                     <div key={borrow._id} className={`card mb-0 ${late ? 'border-danger' : ''}`}>
@@ -146,7 +147,7 @@ export default function ReaderHomePage() {
                         ) : borrow.renewalCount >= 1 ? (
                           <span className="small text-muted">Đã gia hạn</span>
                         ) : (
-                          <button className="btn btn-sm btn-outline-secondary" type="button" disabled={renewing === borrow._id} onClick={() => handleExtend(borrow)}>{renewing === borrow._id ? 'Đang gia hạn…' : 'Gia hạn 7 ngày'}</button>
+                          <button className="btn btn-sm btn-outline-secondary" type="button" disabled={renewing === borrow._id} onClick={() => handleExtend(borrow)}>{renewing === borrow._id ? 'Đang gia hạn…' : `Gia hạn ${LIBRARY_POLICY.renewalDays} ngày`}</button>
                         )}
                       </div>
                       </div>

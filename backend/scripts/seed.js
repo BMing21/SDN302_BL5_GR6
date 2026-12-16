@@ -33,8 +33,13 @@ const today = new Date().toISOString().slice(0, 10);
 const date = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
 
 (async () => {
+  const seedPassword = process.env.SEED_PASSWORD;
+  if (!seedPassword || seedPassword.length < 6) {
+    throw new Error('SEED_PASSWORD must contain at least 6 characters');
+  }
+
   await connectDb();
-  const password = await bcrypt.hash('password123', 10);
+  const password = await bcrypt.hash(seedPassword, 10);
   const userByEmail = {};
   for (const item of users) {
     const user = await User.findOneAndUpdate(
@@ -116,7 +121,7 @@ const date = (offset) => new Date(Date.now() + offset * 86400000).toISOString().
   }
 
   console.log(`Đã khởi tạo dữ liệu mẫu trong database "${require('mongoose').connection.name}".`);
-  console.log('Tài khoản mẫu: admin@library.edu.vn / password123');
+  console.log('Tài khoản mẫu đã được tạo; mật khẩu lấy từ SEED_PASSWORD.');
   await disconnectDb();
 })().catch(async (error) => {
   console.error('Không thể tạo dữ liệu mẫu:', error.message);

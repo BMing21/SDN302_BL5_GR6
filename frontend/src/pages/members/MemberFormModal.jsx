@@ -23,7 +23,7 @@ const validate = (form) => {
   if (!EMAIL_REGEX.test(email)) return 'Email không hợp lệ';
   if (phone && !PHONE_REGEX.test(phone)) return 'Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 0';
   if (studentId && !STUDENT_ID_REGEX.test(studentId)) return 'MSSV / Mã NV chỉ gồm chữ, số, dấu gạch ngang (2–20 ký tự)';
-  if (form.password && form.password.length < 6) return 'Mật khẩu phải có ít nhất 6 ký tự';
+  if (form.password.length < 6) return 'Mật khẩu phải có ít nhất 6 ký tự';
   return null;
 };
 
@@ -98,7 +98,7 @@ export default function MemberFormModal({ onClose, onSaved }) {
           </div>
           <div className="col-12">
             <label className="form-label">Mật khẩu ban đầu</label>
-            <input name="password" type="password" className="form-control" placeholder="Để trống = password123"
+            <input name="password" type="password" className="form-control" autoComplete="new-password" required
               value={form.password} onChange={handleChange} />
           </div>
         </div>

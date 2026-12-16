@@ -18,3 +18,11 @@ services:
         value: 1d
       - key: CLIENT_URL         # domain Vercel của frontend, vd: https://xxx.vercel.app
         sync: false
+      - key: FINE_PER_DAY
+        value: 5000
+      - key: MAX_ACTIVE_BORROWS
+        value: 5
+      - key: BORROW_DAYS
+        value: 14
+      - key: RENEWAL_DAYS
+        value: 7

@@ -3,14 +3,6 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 
-// Tài khoản mẫu (mật khẩu chung password123) – bấm để điền nhanh khi demo
-const DEMO_ACCOUNTS = [
-  { label: 'Độc giả', email: 'namlh@fpt.edu.vn' },
-  { label: 'Thủ thư', email: 'librarian@library.edu.vn' },
-  { label: 'Quản lý', email: 'manager@library.edu.vn' },
-  { label: 'Admin', email: 'admin@library.edu.vn' },
-];
-
 export default function LoginPage() {
   const { login } = useAuth();
 
@@ -63,18 +55,6 @@ export default function LoginPage() {
           {loading ? 'Đang đăng nhập…' : 'Đăng nhập'}
         </button>
       </form>
-
-        <div className="mt-4">
-        <div className="small text-muted mb-2">Tài khoản mẫu (mật khẩu: password123)</div>
-        <div className="d-flex flex-wrap gap-2">
-          {DEMO_ACCOUNTS.map((acc) => (
-            <button key={acc.email} type="button" className="btn btn-sm btn-outline-secondary"
-              onClick={() => setForm({ email: acc.email, password: 'password123' })}>
-              {acc.label}
-            </button>
-          ))}
-        </div>
-      </div>
 
       <p className="text-muted text-center mt-4 mb-0">
         Chưa có tài khoản? <Link to="/register" className="fw-bold">Đăng ký</Link>

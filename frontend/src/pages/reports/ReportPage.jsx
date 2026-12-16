@@ -4,6 +4,7 @@ import StatCard from '../../components/common/StatCard';
 import StatusBadge from '../../components/common/StatusBadge';
 import reportApi from '../../api/reportApi';
 import { BORROW_STATUS } from '../../constants/sampleData';
+import { LIBRARY_POLICY } from '../../constants/libraryPolicy';
 
 const TABS = [
   { key: 'books', label: 'Sách' },
@@ -195,7 +196,7 @@ export default function ReportPage() {
                 <div className="small text-secondary mt-3">{reports.borrows.summary.returnedLate} phiếu đã trả trễ trong kỳ.</div>
               )}
               {tab === 'overdue' && reports.overdue.items.length > 0 && (
-                <div className="small text-secondary mt-3">Tổng tiền phạt đang phát sinh: {formatMoney(reports.overdue.items.reduce((sum, item) => sum + item.overdueDays * 5000, 0))}</div>
+                <div className="small text-secondary mt-3">Tổng tiền phạt đang phát sinh: {formatMoney(reports.overdue.items.reduce((sum, item) => sum + item.overdueDays * LIBRARY_POLICY.finePerDay, 0))}</div>
               )}
             </>
           )}

@@ -5,6 +5,7 @@ import Select from '../../components/common/Select';
 import bookApi from '../../api/bookApi';
 import borrowApi from '../../api/borrowApi';
 import userApi from '../../api/userApi';
+import { LIBRARY_POLICY } from '../../constants/libraryPolicy';
 
 const getList = (response) => {
   if (Array.isArray(response)) return response;
@@ -244,11 +245,11 @@ export default function BorrowFormModal({ open, onClose, onCreated }) {
                 </div>
 
                 <div className="small">
-                  Thời hạn mượn: 14 ngày kể từ ngày nhận sách.
+                  Thời hạn mượn: {LIBRARY_POLICY.borrowDays} ngày kể từ ngày nhận sách.
                 </div>
 
                 <div className="small">
-                  Mỗi bạn đọc được mượn tối đa 5 cuốn.
+                  Mỗi bạn đọc được mượn tối đa {LIBRARY_POLICY.maxActiveBorrows} cuốn.
                 </div>
 
                 <div className="small">

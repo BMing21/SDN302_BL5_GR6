@@ -8,9 +8,8 @@ const User = require('../models/user.model');
 const Card = require('../models/card.model');
 const Book = require('../models/book.model');
 const Borrow = require('../models/borrow.model');
-
-const FINE_PER_DAY = 5000; // giống borrow.controller.js
-const PASSWORD = 'password123'; // giống các tài khoản mẫu trong README
+const { finePerDay: FINE_PER_DAY } = require('../config/libraryPolicy');
+const PASSWORD = process.env.SEED_PASSWORD;
 
 // Ngày dạng YYYY-MM-DD, lệch so với hôm nay `offset` ngày (âm = trong quá khứ)
 const day = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
@@ -38,6 +37,10 @@ const generateCardCode = async () => {
 };
 
 (async () => {
+    if (!PASSWORD || PASSWORD.length < 6) {
+        throw new Error('SEED_PASSWORD must contain at least 6 characters');
+    }
+
     await connectDb();
     const hashed = await bcrypt.hash(PASSWORD, 10);
 

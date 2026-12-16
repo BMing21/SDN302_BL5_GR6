@@ -1,5 +1,6 @@
 // DỮ LIỆU MẪU CHỈ ĐỂ XEM GIAO DIỆN - chưa nối API.
 // Khi nối API: thay bằng dữ liệu gọi từ src/api/*.js rồi xóa dần file này.
+import { LIBRARY_POLICY } from './libraryPolicy';
 
 // Ngày "hôm nay" cố định cho dữ liệu mẫu (tính số ngày còn lại / quá hạn)
 export const TODAY = '2026-11-08';
@@ -69,7 +70,7 @@ export const CARD_STATUS = {
 };
 
 // Tiền phạt trả trễ (nộp tiền mặt tại quầy)
-export const FINE_PER_DAY = 5000;
+export const FINE_PER_DAY = LIBRARY_POLICY.finePerDay;
 
 export const FINE_STATUS = {
   paid: { label: 'Đã nộp', color: 'mint' },

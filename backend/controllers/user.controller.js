@@ -98,7 +98,7 @@ exports.createUser = async (req, resp, next) => {
         if (role && !User.ROLES.includes(role)) {
             return resp.status(400).json({ error: `Vai trò không hợp lệ: ${role}` });
         }
-        if (password && password.length < 6) {
+        if (typeof password !== 'string' || password.length < 6) {
             return resp.status(400).json({ error: 'Mật khẩu phải có ít nhất 6 ký tự' });
         }
 
@@ -115,7 +115,7 @@ exports.createUser = async (req, resp, next) => {
             phone,
             studentId,
             role: role || 'member',
-            password: await bcrypt.hash(password || 'password123', 10),
+            password: await bcrypt.hash(password, 10),
         });
 
         const result = user.toObject();

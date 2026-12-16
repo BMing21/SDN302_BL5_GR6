@@ -1,4 +1,5 @@
 import React from 'react';
+import { LIBRARY_POLICY } from '../constants/libraryPolicy';
 
 const formatCurrency = (value) =>
   new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value || 0);
@@ -22,7 +23,7 @@ export default function ReaderDashboard({ currentUser, books, borrows, onQuickBo
     const due = new Date(record.dueDate);
     const end = record.returnDate ? new Date(record.returnDate) : new Date();
     const overdueDays = Math.max(0, Math.ceil((end - due) / (1000 * 60 * 60 * 24)));
-    return sum + (overdueDays > 0 ? overdueDays * 5000 : 0);
+    return sum + (overdueDays > 0 ? overdueDays * LIBRARY_POLICY.finePerDay : 0);
   }, 0);
 
   const overdueCount = activeBorrows.filter((b) => new Date(b.dueDate) < new Date()).length;
@@ -123,7 +124,7 @@ export default function ReaderDashboard({ currentUser, books, borrows, onQuickBo
 
                         <div className="mt-3 d-flex gap-2 flex-wrap">
                           <button className="btn btn-primary btn-sm" onClick={() => onExtendBorrow(record._id)}>
-                            Gia hạn +7 ngày
+                            Gia hạn +{LIBRARY_POLICY.renewalDays} ngày
                           </button>
                           <button className="btn btn-outline-light btn-sm" onClick={() => onQuickBorrow(book)} disabled={!book}>
                             Mượn thêm
@@ -190,7 +191,7 @@ export default function ReaderDashboard({ currentUser, books, borrows, onQuickBo
                     const due = record.dueDate ? new Date(record.dueDate) : null;
                     const end = record.returnDate ? new Date(record.returnDate) : new Date();
                     const overdueDays = due ? Math.max(0, Math.ceil((end - due) / (1000 * 60 * 60 * 24))) : 0;
-                    const penalty = overdueDays > 0 ? overdueDays * 5000 : 0;
+                    const penalty = overdueDays > 0 ? overdueDays * LIBRARY_POLICY.finePerDay : 0;
 
                     return (
                       <tr key={record._id}>

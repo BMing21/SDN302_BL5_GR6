@@ -1,5 +1,6 @@
 // Người phụ trách: Người 2 (Kho sách)
 import { useEffect, useState } from 'react';
+import { LIBRARY_POLICY } from '../../constants/libraryPolicy';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { BOOKS } from '../../constants/sampleData';
@@ -8,7 +9,7 @@ import bookApi from '../../api/bookApi';
 const STATS = [
   ['1.200+', 'đầu sách'],
   ['850', 'bạn đọc'],
-  ['14 ngày', 'thời hạn mượn'],
+  [`${LIBRARY_POLICY.borrowDays} ngày`, 'thời hạn mượn'],
   ['0đ', 'phí làm thẻ sinh viên'],
 ];
 
