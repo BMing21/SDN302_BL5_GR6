@@ -1,24 +1,15 @@
+
 const mongoose = require('mongoose');
 const Borrow = require('../models/borrow.model');
 const Book = require('../models/book.model');
 const User = require('../models/user.model');
 const Card = require('../models/card.model');
 
-// ==============================
-// CONFIGURATION
-// ==============================
-
 const FINE_PER_DAY = 5000;
 const MAX_ACTIVE_BORROWS = 5;
 const ACTIVE_BORROW_STATUSES = ['pending', 'borrowed', 'overdue'];
 const MS_PER_DAY = 86400000;
 
-// ==============================
-// HELPER FUNCTIONS
-// ==============================
-
-// Lấy ngày hiện tại theo múi giờ Việt Nam
-// Format: YYYY-MM-DD
 const today = () => {
     const parts = new Intl.DateTimeFormat('en-CA', {
         timeZone: 'Asia/Ho_Chi_Minh',
@@ -34,7 +25,6 @@ const today = () => {
     return `${year}-${month}-${day}`;
 };
 
-// Kiểm tra ngày hợp lệ
 const isValidDate = (value) => {
     if (
         typeof value !== 'string' ||
@@ -49,7 +39,6 @@ const isValidDate = (value) => {
         && date.toISOString().slice(0, 10) === value;
 };
 
-// Tính số ngày chênh lệch
 const daysBetween = (from, to) => {
     const fromTime = Date.parse(`${from}T00:00:00.000Z`);
     const toTime = Date.parse(`${to}T00:00:00.000Z`);
@@ -61,14 +50,12 @@ const daysBetween = (from, to) => {
     return Math.max(0, Math.round((toTime - fromTime) / MS_PER_DAY));
 };
 
-// Kiểm tra phiếu mượn quá hạn
 const isLate = (borrow, date = today()) => {
     return borrow.status !== 'returned'
         && Boolean(borrow.dueDate)
         && borrow.dueDate < date;
 };
 
-// Chuẩn hóa dữ liệu phiếu mượn trả về
 const toBorrowResponse = (borrow) => {
     const record = borrow && typeof borrow.toObject === 'function'
         ? borrow.toObject()
@@ -93,7 +80,14 @@ const toBorrowResponse = (borrow) => {
     return record;
 };
 
-// Kiểm tra độc giả có đủ điều kiện mượn sách không
+const addDays = (date, days) => {
+    const result = new Date(`${date}T00:00:00.000Z`);
+
+    result.setUTCDate(result.getUTCDate() + days);
+
+    return result.toISOString().slice(0, 10);
+};
+
 const getBorrowingBlock = async (userId, excludeBorrowId = null) => {
     const currentDate = today();
 
@@ -102,15 +96,12 @@ const getBorrowingBlock = async (userId, excludeBorrowId = null) => {
         status: { $in: ACTIVE_BORROW_STATUSES },
     };
 
-    // Loại trừ phiếu hiện tại nếu cần
-    // Sử dụng ở Commit 3 khi thủ thư duyệt phiếu
     if (excludeBorrowId) {
         activeFilter._id = { $ne: excludeBorrowId };
     }
 
-    // 1 - 4. Kiểm tra thẻ, tiền phạt, phiếu quá hạn và số phiếu đang hoạt động
     const [card, unpaidFine, overdueBorrows, activeCount] = await Promise.all([
-        Card.findOne({ userId }).lean(),
+        Card.findOne({ userId }),
         Borrow.exists({
             userId,
             fine: { $gt: 0 },
@@ -132,7 +123,10 @@ const getBorrowingBlock = async (userId, excludeBorrowId = null) => {
         return 'Độc giả còn tiền phạt chưa nộp, không thể mượn sách mới';
     }
 
-    const hasOverdue = overdueBorrows.some(item => isLate(item, currentDate));
+    const hasOverdue = overdueBorrows.some(
+        item => isLate(item, currentDate)
+    );
+
     if (hasOverdue) {
         return 'Độc giả còn phiếu quá hạn, không thể mượn sách mới';
     }
@@ -144,25 +138,17 @@ const getBorrowingBlock = async (userId, excludeBorrowId = null) => {
     return null;
 };
 
-// ==============================
-// COMMIT 2: REQUEST BORROW
-// ==============================
-
-// [POST] /api/borrows/request
-// Độc giả gửi yêu cầu mượn sách
 exports.requestBorrow = async (req, resp, next) => {
     try {
         const { bookId } = req.body;
         const userId = req.user.id;
 
-        // 1. Kiểm tra bookId
         if (!bookId || !mongoose.Types.ObjectId.isValid(bookId)) {
             return resp.status(400).json({
                 error: 'Vui lòng chọn sách hợp lệ',
             });
         }
 
-        // 2. Tìm độc giả và sách
         const [user, book] = await Promise.all([
             User.findById(userId).lean(),
             Book.findById(bookId).lean(),
@@ -180,14 +166,12 @@ exports.requestBorrow = async (req, resp, next) => {
             });
         }
 
-        // 3. Kiểm tra số lượng sách còn
         if (book.availableCopies < 1) {
             return resp.status(400).json({
                 error: `Sách "${book.title}" đã hết, không thể đặt mượn`,
             });
         }
 
-        // 4. Kiểm tra điều kiện mượn sách và phiếu trùng lặp
         const [block, existingBorrow] = await Promise.all([
             getBorrowingBlock(userId),
             Borrow.findOne({
@@ -209,7 +193,6 @@ exports.requestBorrow = async (req, resp, next) => {
             });
         }
 
-        // 5. Tạo phiếu yêu cầu mượn
         const borrow = await Borrow.create({
             userId,
             userName: user.name,
@@ -219,7 +202,6 @@ exports.requestBorrow = async (req, resp, next) => {
             status: 'pending',
         });
 
-        // 6. Trả kết quả
         return resp.status(201).json({
             message: 'Gửi yêu cầu mượn sách thành công, vui lòng chờ thủ thư duyệt',
             data: toBorrowResponse(borrow),
@@ -229,40 +211,29 @@ exports.requestBorrow = async (req, resp, next) => {
     }
 };
 
-// ==============================
-// COMMIT 2: CANCEL REQUEST
-// ==============================
-
-// [DELETE] /api/borrows/:id
-// Độc giả hủy yêu cầu mượn sách
 exports.cancelRequest = async (req, resp, next) => {
     try {
         const { id } = req.params;
         const userId = req.user.id;
 
-        // 1. Kiểm tra ID phiếu mượn
         if (!mongoose.Types.ObjectId.isValid(id)) {
             return resp.status(400).json({
                 error: `Invalid borrowId: ${id}`,
             });
         }
 
-        // 2. Tìm và xóa phiếu
-        // Chỉ hủy phiếu của chính mình và đang pending
         const cancelled = await Borrow.findOneAndDelete({
             _id: id,
             userId,
             status: 'pending',
         });
 
-        // 3. Không tìm thấy phiếu phù hợp
         if (!cancelled) {
             return resp.status(404).json({
                 error: 'Không tìm thấy yêu cầu đang chờ để hủy',
             });
         }
 
-        // 4. Trả kết quả
         return resp.status(200).json({
             message: 'Đã hủy yêu cầu mượn sách thành công',
             data: cancelled,
@@ -272,11 +243,194 @@ exports.cancelRequest = async (req, resp, next) => {
     }
 };
 
-// ==============================
-// EXPORT HELPER FUNCTIONS
-// ==============================
+exports.approveRequest = async (req, res, next) => {
+    try {
+        const { id } = req.params;
 
-// Giữ các hàm hỗ trợ để sử dụng trong controller
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                error: 'Borrow ID không hợp lệ',
+            });
+        }
+
+        const borrow = await Borrow.findOne({
+            _id: id,
+            status: 'pending',
+        });
+
+        if (!borrow) {
+            return res.status(404).json({
+                error: 'Không tìm thấy yêu cầu mượn đang chờ duyệt',
+            });
+        }
+
+        const [user, book] = await Promise.all([
+            User.findById(borrow.userId).lean(),
+            Book.findById(borrow.bookId).lean(),
+        ]);
+
+        if (!user || user.role !== 'member') {
+            return res.status(404).json({
+                error: 'Không tìm thấy độc giả hợp lệ',
+            });
+        }
+
+        if (!book) {
+            return res.status(404).json({
+                error: 'Không tìm thấy sách',
+            });
+        }
+
+        const block = await getBorrowingBlock(
+            borrow.userId,
+            borrow._id
+        );
+
+        if (block) {
+            return res.status(400).json({
+                error: block,
+            });
+        }
+
+        const existingBorrow = await Borrow.findOne({
+            _id: { $ne: borrow._id },
+            userId: borrow.userId,
+            bookId: borrow.bookId,
+            status: { $in: ACTIVE_BORROW_STATUSES },
+        }).lean();
+
+        if (existingBorrow) {
+            return res.status(409).json({
+                error: 'Độc giả đã có yêu cầu hoặc đang mượn cuốn sách này',
+            });
+        }
+
+        const borrowDate = today();
+        const dueDate = addDays(borrowDate, 14);
+
+        const updatedBook = await Book.findOneAndUpdate(
+            {
+                _id: borrow.bookId,
+                availableCopies: { $gte: 1 },
+            },
+            {
+                $inc: {
+                    availableCopies: -1,
+                },
+            },
+            {
+                new: true,
+            }
+        );
+
+        if (!updatedBook) {
+            return res.status(400).json({
+                error: 'Sách đã hết, không thể duyệt yêu cầu mượn',
+            });
+        }
+
+        let approvedBorrow;
+
+        try {
+            approvedBorrow = await Borrow.findOneAndUpdate(
+                {
+                    _id: id,
+                    status: 'pending',
+                },
+                {
+                    $set: {
+                        status: 'borrowed',
+                        borrowDate,
+                        dueDate,
+                    },
+                },
+                {
+                    new: true,
+                    runValidators: true,
+                }
+            );
+
+            if (!approvedBorrow) {
+                await Book.updateOne(
+                    { _id: borrow.bookId },
+                    { $inc: { availableCopies: 1 } }
+                );
+
+                return res.status(409).json({
+                    error: 'Yêu cầu đã được xử lý trước đó',
+                });
+            }
+        } catch (error) {
+            await Book.updateOne(
+                { _id: borrow.bookId },
+                { $inc: { availableCopies: 1 } }
+            );
+
+            throw error;
+        }
+
+        return res.status(200).json({
+            message: 'Duyệt yêu cầu mượn sách thành công',
+            data: toBorrowResponse(approvedBorrow),
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+exports.rejectRequest = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+        const { rejectReason } = req.body;
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                error: 'Borrow ID không hợp lệ',
+            });
+        }
+
+        if (
+            rejectReason !== undefined &&
+            typeof rejectReason !== 'string'
+        ) {
+            return res.status(400).json({
+                error: 'Lý do từ chối phải là chuỗi',
+            });
+        }
+
+        const rejectedBorrow = await Borrow.findOneAndUpdate(
+            {
+                _id: id,
+                status: 'pending',
+            },
+            {
+                $set: {
+                    status: 'rejected',
+                    rejectReason: rejectReason?.trim()
+                        || 'Không đáp ứng điều kiện mượn sách',
+                },
+            },
+            {
+                new: true,
+                runValidators: true,
+            }
+        );
+
+        if (!rejectedBorrow) {
+            return res.status(404).json({
+                error: 'Không tìm thấy yêu cầu đang chờ để từ chối',
+            });
+        }
+
+        return res.status(200).json({
+            message: 'Từ chối yêu cầu mượn sách thành công',
+            data: rejectedBorrow,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
 exports.today = today;
 exports.isValidDate = isValidDate;
 exports.daysBetween = daysBetween;
