@@ -85,9 +85,7 @@ exports.createBook = async (req, resp, next) => {
 
         // Kiểm tra danh mục có tồn tại trong hệ thống không
         if (category && category.trim() !== '') {
-            const categoryExists = await Category.findOne({
-                name: { $regex: `^${category.trim()}$`, $options: 'i' },
-            });
+            const categoryExists = await Category.findOne({ name: category.trim() });
             if (!categoryExists) {
                 return resp.status(400).json({ error: `Danh mục "${category}" không tồn tại trong hệ thống` });
             }
@@ -136,20 +134,37 @@ exports.updateBook = async (req, resp, next) => {
 
         // Nếu cập nhật danh mục, kiểm tra danh mục có tồn tại không
         if (data.category && data.category.trim() !== '') {
-            const categoryExists = await Category.findOne({
-                name: { $regex: `^${data.category.trim()}$`, $options: 'i' },
-            });
+            const categoryExists = await Category.findOne({ name: data.category.trim() });
             if (!categoryExists) {
                 return resp.status(400).json({ error: `Danh mục "${data.category}" không tồn tại trong hệ thống` });
             }
-            data.category = categoryExists.name; // Chuẩn hóa hoa thường theo tên danh mục trong DB
+            data.category = categoryExists.name;
+        }
+
+        // Không cho giảm tổng số thấp hơn số sách đang được mượn.
+        const borrowedCopies = book.totalCopies - book.availableCopies;
+        const newTotal = Number(data.totalCopies ?? book.totalCopies);
+
+        if (!Number.isInteger(newTotal) || newTotal < 0) {
+            return resp.status(400).json({ error: 'Số lượng sách phải là số nguyên >= 0' });
+        }
+        if (newTotal < borrowedCopies) {
+            return resp.status(400).json({ error: `Tổng số lượng không thể thấp hơn ${borrowedCopies} cuốn đang được mượn` });
+        }
+
+        if (newTotal !== book.totalCopies) {
+            // Giữ nguyên số đang mượn, tính lại số còn trên kệ.
+            data.totalCopies = newTotal;
+            data.availableCopies = newTotal - borrowedCopies;
+        } else if (data.availableCopies !== undefined) {
+            const availableCopies = Number(data.availableCopies);
+            if (!Number.isInteger(availableCopies) || availableCopies < 0 || availableCopies > newTotal) {
+                return resp.status(400).json({ error: 'Số lượng khả dụng phải từ 0 đến tổng số lượng' });
+            }
+            data.availableCopies = availableCopies;
         }
 
         Object.assign(book, data);
-
-        if (book.availableCopies > book.totalCopies) {
-            return resp.status(400).json({ error: 'Số lượng khả dụng không được lớn hơn tổng số lượng' });
-        }
 
         await book.save();
         return resp.status(200).json(book);
