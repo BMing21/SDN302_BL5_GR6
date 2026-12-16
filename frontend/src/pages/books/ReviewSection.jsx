@@ -1,92 +1,188 @@
-// Người phụ trách: Người 2 (Kho sách)
+// Người phụ trách: Người 3 (Đánh giá sách)
 import { useEffect, useState } from 'react';
-import { IconTrash } from '@tabler/icons-react';
 import { useAuth } from '../../context/AuthContext';
 import reviewApi from '../../api/reviewApi';
 
 const InteractiveStars = ({ value, onChange }) => (
-  <span className="stars fs-2" style={{ cursor: 'pointer', userSelect: 'none' }}>
-    {[1, 2, 3, 4, 5].map((star) => (
-      <span
-        key={star}
-        onClick={() => onChange(star)}
-        style={{
-          color: star <= value ? 'var(--amber)' : 'rgba(255, 255, 255, 0.2)',
-          paddingRight: '4px',
-          display: 'inline-block',
-          transition: 'transform 0.1s',
-        }}
-        title={`${star} sao`}
-      >
-        ★
-      </span>
+  <select
+    className="form-select"
+    value={value}
+    onChange={(event) => onChange(Number(event.target.value))}
+    aria-label="Số sao đánh giá"
+  >
+    {[5, 4, 3, 2, 1].map((star) => (
+      <option key={star} value={star}>
+        {star} sao
+      </option>
     ))}
-  </span>
+  </select>
 );
 
-const StaticStars = ({ value }) => (
-  <span className="stars">
-    {'★'.repeat(Math.round(value || 5))}
-    <span style={{ opacity: 0.25 }}>{'★'.repeat(Math.max(0, 5 - Math.round(value || 5)))}</span>
-  </span>
-);
+const StaticStars = ({ value }) => {
+  const filled = Math.min(5, Math.max(0, Math.round(value || 0)));
+  return (
+    <span className="text-warning" aria-label={`${value} trên 5 sao`}>
+      {'★'.repeat(filled)}
+      <span className="opacity-25">{'★'.repeat(5 - filled)}</span>
+    </span>
+  );
+};
+
+const getReviewUserId = (review) =>
+  String(review?.userId?._id || review?.userId || '');
 
 export default function ReviewSection({ bookId, onReviewAdded }) {
   const { user } = useAuth();
   const canWrite = user?.role === 'member';
+  const currentUserId = String(user?._id || user?.id || '');
 
-  const [reviews, setReviews] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [reviewLoad, setReviewLoad] = useState({
+    key: '',
+    reviews: [],
+    error: '',
+    loading: true,
+  });
 
-  const [rating, setRating] = useState(5);
-  const [comment, setComment] = useState('');
+  const [ratingFilter, setRatingFilter] = useState('');
+  const [sortBy, setSortBy] = useState('newest');
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const [formState, setFormState] = useState({
+    bookId: null,
+    rating: 5,
+    comment: '',
+    editingReviewId: null,
+    submitError: '',
+    submitSuccess: '',
+  });
   const [submitting, setSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState('');
-  const [submitSuccess, setSubmitSuccess] = useState('');
 
-  const fetchReviews = () => {
-    if (!bookId) return;
-    setLoading(true);
-    reviewApi.getByBookId(bookId)
-      .then((data) => {
-        setReviews(Array.isArray(data) ? data : []);
-      })
-      .catch((err) => {
-        setError(err.message || 'Không thể tải đánh giá');
-      })
-      .finally(() => {
-        setLoading(false);
-      });
+  const requestKey = `${bookId || ''}|${ratingFilter}|${sortBy}|${reloadKey}`;
+  const isCurrentBookForm = formState.bookId === bookId;
+  const rating = isCurrentBookForm ? formState.rating : 5;
+  const comment = isCurrentBookForm ? formState.comment : '';
+  const editingReviewId = isCurrentBookForm ? formState.editingReviewId : null;
+  const submitError = isCurrentBookForm ? formState.submitError : '';
+  const submitSuccess = isCurrentBookForm ? formState.submitSuccess : '';
+
+  const updateForm = (patch) => {
+    setFormState((prev) => {
+      const base = prev.bookId === bookId
+        ? prev
+        : {
+            bookId,
+            rating: 5,
+            comment: '',
+            editingReviewId: null,
+            submitError: '',
+            submitSuccess: '',
+          };
+      return { ...base, ...patch };
+    });
   };
 
   useEffect(() => {
-    fetchReviews();
-  }, [bookId]);
+    if (!bookId) return undefined;
+    let active = true;
+    const params = { sort: sortBy };
+    if (ratingFilter) params.rating = ratingFilter;
+
+    reviewApi
+      .getByBookId(bookId, params)
+      .then((data) => {
+        if (!active) return;
+        setReviewLoad({
+          key: requestKey,
+          reviews: Array.isArray(data) ? data : [],
+          error: '',
+          loading: false,
+        });
+      })
+      .catch((err) => {
+        if (!active) return;
+        setReviewLoad({
+          key: requestKey,
+          reviews: [],
+          error: err.message || 'Không thể tải đánh giá',
+          loading: false,
+        });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [bookId, ratingFilter, sortBy, requestKey]);
+
+  const loading = Boolean(bookId) && (reviewLoad.key !== requestKey || reviewLoad.loading);
+  const reviews = reviewLoad.key === requestKey ? reviewLoad.reviews : [];
+  const error = reviewLoad.key === requestKey ? reviewLoad.error : '';
+
+  const myReview = canWrite
+    ? reviews.find((r) => getReviewUserId(r) === currentUserId)
+    : null;
+
+  const averageRating = reviews.length > 0
+    ? (reviews.reduce((sum, r) => sum + Number(r.rating || 0), 0) / reviews.length).toFixed(1)
+    : null;
+
+  const handleStartEdit = (review) => {
+    updateForm({
+      editingReviewId: review._id,
+      rating: Number(review.rating) || 5,
+      comment: review.comment || '',
+      submitError: '',
+      submitSuccess: '',
+    });
+  };
+
+  const handleCancelEdit = () => {
+    updateForm({
+      editingReviewId: null,
+      rating: 5,
+      comment: '',
+      submitError: '',
+    });
+  };
 
   const handleSubmit = async (e) => {
     e?.preventDefault();
     if (!comment.trim()) {
-      setSubmitError('Vui lòng nhập cảm nhận của bạn về cuốn sách.');
+      updateForm({ submitError: 'Vui lòng nhập cảm nhận của bạn về cuốn sách.' });
       return;
     }
 
     setSubmitting(true);
-    setSubmitError('');
-    setSubmitSuccess('');
+    updateForm({ submitError: '', submitSuccess: '' });
 
     try {
-      await reviewApi.create({
-        bookId,
-        rating,
-        comment: comment.trim(),
-      });
-      setComment('');
-      setSubmitSuccess('Cảm ơn bạn đã gửi đánh giá!');
-      fetchReviews();
+      if (editingReviewId) {
+        await reviewApi.update(editingReviewId, {
+          rating,
+          comment: comment.trim(),
+        });
+        updateForm({
+          rating: 5,
+          comment: '',
+          editingReviewId: null,
+          submitSuccess: 'Đã cập nhật đánh giá của bạn!',
+        });
+      } else {
+        await reviewApi.create({
+          bookId,
+          rating,
+          comment: comment.trim(),
+        });
+        updateForm({
+          rating: 5,
+          comment: '',
+          editingReviewId: null,
+          submitSuccess: 'Cảm ơn bạn đã gửi đánh giá!',
+        });
+      }
+      setReloadKey((k) => k + 1);
       onReviewAdded?.();
     } catch (err) {
-      setSubmitError(err.message || 'Không thể gửi đánh giá');
+      updateForm({ submitError: err.message || 'Không thể gửi đánh giá' });
     } finally {
       setSubmitting(false);
     }
@@ -96,7 +192,10 @@ export default function ReviewSection({ bookId, onReviewAdded }) {
     if (window.confirm('Bạn có chắc muốn xóa đánh giá này?')) {
       try {
         await reviewApi.delete(reviewId);
-        fetchReviews();
+        if (editingReviewId === reviewId) {
+          handleCancelEdit();
+        }
+        setReloadKey((k) => k + 1);
         onReviewAdded?.();
       } catch (err) {
         alert(err.message || 'Lỗi khi xóa đánh giá');
@@ -106,9 +205,46 @@ export default function ReviewSection({ bookId, onReviewAdded }) {
 
   return (
     <section>
-      <h2 className="mb-4">
-        Cảm nhận của bạn đọc <span className="text-secondary">({reviews.length})</span>
-      </h2>
+      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div className="d-flex align-items-center gap-2">
+          <h2 className="mb-0">
+            Cảm nhận của bạn đọc <span className="text-secondary">({reviews.length})</span>
+          </h2>
+          {averageRating && (
+            <span className="badge text-bg-light border">
+              <span className="text-warning me-1">★</span>
+              {averageRating} / 5
+            </span>
+          )}
+        </div>
+
+        <div className="d-flex flex-wrap gap-2">
+          <select
+            className="form-select form-select-sm w-auto"
+            value={ratingFilter}
+            onChange={(e) => setRatingFilter(e.target.value)}
+            aria-label="Lọc theo số sao"
+          >
+            <option value="">Tất cả số sao</option>
+            {[5, 4, 3, 2, 1].map((star) => (
+              <option key={star} value={star}>
+                {star} sao
+              </option>
+            ))}
+          </select>
+
+          <select
+            className="form-select form-select-sm w-auto"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+            aria-label="Sắp xếp đánh giá"
+          >
+            <option value="newest">Mới nhất</option>
+            <option value="highest">Đánh giá cao nhất</option>
+            <option value="lowest">Đánh giá thấp nhất</option>
+          </select>
+        </div>
+      </div>
 
       <div className="row g-4">
         {canWrite && (
@@ -116,14 +252,43 @@ export default function ReviewSection({ bookId, onReviewAdded }) {
             <div className="card">
               <form onSubmit={handleSubmit}>
                 <div className="card-body">
-                  <div className="fw-bold mb-2">Viết cảm nhận của bạn</div>
-                  <div className="text-secondary small mb-2">
+                  <div className="d-flex justify-content-between align-items-center mb-2">
+                    <div className="fw-bold">
+                      {editingReviewId ? 'Chỉnh sửa đánh giá của bạn' : 'Viết cảm nhận của bạn'}
+                    </div>
+                    {editingReviewId && (
+                      <button
+                        type="button"
+                        className="btn btn-outline-secondary btn-sm"
+                        onClick={handleCancelEdit}
+                      >
+                        Hủy sửa
+                      </button>
+                    )}
+                  </div>
+                  <div className="text-secondary small mb-3">
                     (Chỉ áp dụng khi bạn đã từng mượn cuốn sách này)
                   </div>
 
+                  {!editingReviewId && myReview && (
+                    <div className="alert alert-info py-2 small d-flex justify-content-between align-items-center gap-2 mb-3">
+                      <span>Bạn đã đánh giá cuốn sách này ({myReview.rating} sao).</span>
+                      <button
+                        type="button"
+                        className="btn btn-outline-primary btn-sm text-nowrap"
+                        onClick={() => handleStartEdit(myReview)}
+                      >
+                        Sửa đánh giá
+                      </button>
+                    </div>
+                  )}
+
                   <div className="mb-3">
-                    <InteractiveStars value={rating} onChange={setRating} />
-                    <span className="ms-2 small text-secondary">{rating} / 5 sao</span>
+                    <label className="form-label">Đánh giá</label>
+                    <InteractiveStars
+                      value={rating}
+                      onChange={(val) => updateForm({ rating: val })}
+                    />
                   </div>
 
                   {submitError && (
@@ -138,16 +303,31 @@ export default function ReviewSection({ bookId, onReviewAdded }) {
                     rows={4}
                     placeholder="Chia sẻ nhận xét hoặc trải nghiệm của bạn về cuốn sách này…"
                     value={comment}
-                    onChange={(e) => setComment(e.target.value)}
+                    onChange={(e) => updateForm({ comment: e.target.value })}
                     required
                   />
-                  <button
-                    className="btn btn-primary w-100"
-                    type="submit"
-                    disabled={submitting}
-                  >
-                    {submitting ? 'Đang gửi…' : 'Gửi đánh giá'}
-                  </button>
+                  <div className="d-flex gap-2">
+                    <button
+                      className="btn btn-primary flex-fill"
+                      type="submit"
+                      disabled={submitting}
+                    >
+                      {submitting
+                        ? 'Đang lưu…'
+                        : editingReviewId
+                          ? 'Cập nhật đánh giá'
+                          : 'Gửi đánh giá'}
+                    </button>
+                    {editingReviewId && (
+                      <button
+                        className="btn btn-secondary"
+                        type="button"
+                        onClick={handleCancelEdit}
+                      >
+                        Hủy
+                      </button>
+                    )}
+                  </div>
                 </div>
               </form>
             </div>
@@ -162,17 +342,17 @@ export default function ReviewSection({ bookId, onReviewAdded }) {
           ) : reviews.length === 0 ? (
             <div className="card">
               <div className="card-body text-center text-secondary py-4">
-                Chưa có cảm nhận nào cho cuốn sách này. Hãy là người đầu tiên chia sẻ cảm nhận!
+                {ratingFilter
+                  ? `Chưa có đánh giá ${ratingFilter} sao nào cho cuốn sách này.`
+                  : 'Chưa có cảm nhận nào cho cuốn sách này. Hãy là người đầu tiên chia sẻ cảm nhận!'}
               </div>
             </div>
           ) : (
             reviews.map((r) => {
+              const isOwner = Boolean(currentUserId && getReviewUserId(r) === currentUserId);
               const canDelete =
-                user &&
-                (user.role === 'admin' ||
-                  user.role === 'librarian' ||
-                  r.userId?._id === user._id ||
-                  r.userId === user._id);
+                Boolean(user) &&
+                (user.role === 'admin' || user.role === 'librarian' || isOwner);
 
               const dateStr = r.createdAt
                 ? new Date(r.createdAt).toLocaleDateString('vi-VN', {
@@ -183,27 +363,37 @@ export default function ReviewSection({ bookId, onReviewAdded }) {
                 : '';
 
               return (
-                <div key={r._id} className="card">
+                <div
+                  key={r._id}
+                  className={`card ${editingReviewId === r._id ? 'border-primary' : ''}`}
+                >
                   <div className="card-body">
-                    <div className="d-flex align-items-center gap-3 mb-2">
-                      <span className="avatar avatar-sm bg-primary-lt">
-                        {(r.userName || 'B').charAt(0).toUpperCase()}
-                      </span>
-                      <div className="lh-sm">
+                    <div className="d-flex align-items-center gap-2 mb-2">
+                      <div>
                         <div className="fw-bold">{r.userName || 'Bạn đọc'}</div>
                         <div className="small text-secondary">{dateStr}</div>
                       </div>
                       <span className="ms-auto">
                         <StaticStars value={r.rating} />
                       </span>
+                      {canWrite && isOwner && (
+                        <button
+                          type="button"
+                          className="btn btn-outline-primary btn-sm ms-2"
+                          title="Sửa đánh giá"
+                          onClick={() => handleStartEdit(r)}
+                        >
+                          Sửa
+                        </button>
+                      )}
                       {canDelete && (
                         <button
                           type="button"
-                          className="btn btn-ghost btn-icon btn-sm text-secondary ms-2"
+                          className="btn btn-outline-danger btn-sm"
                           title="Xóa đánh giá"
                           onClick={() => handleDeleteReview(r._id)}
                         >
-                          <IconTrash size={15} />
+                          Xóa
                         </button>
                       )}
                     </div>
