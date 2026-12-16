@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import ReviewSection from './ReviewSection';
 import BookFormModal from './BookFormModal';
+import BookCover from '../../components/common/BookCover';
 import { useAuth } from '../../context/AuthContext';
 import { isStaff } from '../../constants/menu';
 import bookApi from '../../api/bookApi';
@@ -104,7 +105,7 @@ export default function BookDetailPage() {
         <div className="row g-4 align-items-start">
           <div className="col-md-4 col-lg-3">
             <div className="border rounded bg-light p-4 d-flex align-items-center justify-content-center text-center" style={{ minHeight: 320 }}>
-              <span className="h4">{book.title}</span>
+              <BookCover book={book} size="lg" flat />
             </div>
           </div>
           <div className="col">

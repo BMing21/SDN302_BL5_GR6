@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LIBRARY_POLICY } from '../../constants/libraryPolicy';
 import {
@@ -13,9 +12,9 @@ import {
 import BookCover from '../../components/common/BookCover';
 import { useAuth } from '../../context/AuthContext';
 import { BOOKS } from '../../constants/sampleData';
-import bookApi from '../../api/bookApi';
 
 const BOOK_COLORS = ['#dce8c8', '#e9c987', '#c7d9de', '#e9b9a2', '#d2c4dd', '#c8ded2'];
+const HERO_BOOKS = [BOOKS[2], BOOKS[0], BOOKS[1]];
 const LIBRARY_FACTS = [
   { value: `${LIBRARY_POLICY.borrowDays} ngày`, label: 'thời hạn mượn' },
   { value: `${LIBRARY_POLICY.maxActiveBorrows} cuốn`, label: 'mỗi bạn đọc' },
@@ -28,28 +27,9 @@ const BORROW_STEPS = [
   { number: '03', title: 'Nhận sách tại quầy', text: 'Thủ thư duyệt yêu cầu, bạn đến thư viện nhận sách.' },
 ];
 
-const bookPath = (book) => (
-  /^[\da-f]{24}$/i.test(book._id || '') ? `/books/${book._id}` : '/books'
-);
-
 export default function LandingPage() {
   const { user } = useAuth();
-  const [books, setBooks] = useState(BOOKS.slice(0, 6));
-  const [catalogError, setCatalogError] = useState('');
-
-  useEffect(() => {
-    let active = true;
-    bookApi.getAll({ limit: 6 })
-      .then((data) => {
-        if (!active) return;
-        const list = Array.isArray(data?.books) ? data.books : Array.isArray(data) ? data : [];
-        if (list.length > 0) setBooks(list.slice(0, 6));
-      })
-      .catch(() => {
-        if (active) setCatalogError('Đang hiển thị danh sách tham khảo. Mở kho sách để xem dữ liệu mới nhất.');
-      });
-    return () => { active = false; };
-  }, []);
+  const catalogPath = user ? '/books' : '/login';
 
   return (
     <div className="public-site">
@@ -89,8 +69,8 @@ export default function LandingPage() {
                 Tìm cuốn sách tiếp theo, gửi yêu cầu mượn và theo dõi hạn trả — tất cả gọn gàng trong một không gian.
               </p>
               <div className="site-hero-actions">
-                <Link to="/books" className="btn btn-primary btn-lg">
-                  <IconSearch size={19} /> Khám phá kho sách
+                <Link to={catalogPath} className="btn btn-primary btn-lg">
+                  <IconSearch size={19} /> {user ? 'Vào kho sách' : 'Đăng nhập để mượn sách'}
                 </Link>
                 <a href="#borrow-steps" className="site-secondary-action">Cách mượn sách <IconArrowRight size={17} /></a>
               </div>
@@ -104,24 +84,37 @@ export default function LandingPage() {
               <div className="hero-art-sun" />
               <div className="hero-art-ring hero-art-ring-one" />
               <div className="hero-art-ring hero-art-ring-two" />
-              <div className="hero-cover hero-cover-back">
-                <BookCover book={{ ...BOOKS[2], color: BOOK_COLORS[2], ink: '#183b3d' }} />
+              <div className="hero-book-showcase">
+                <div className="hero-showcase-heading">
+                  <span className="hero-showcase-mark"><IconBook2 size={19} stroke={1.7} /></span>
+                  <span className="hero-showcase-title">
+                    <strong>Góc đọc gợi ý</strong>
+                    <small>Những cuốn sách truyền cảm hứng</small>
+                  </span>
+                  <span className="hero-showcase-badge">NỔI BẬT</span>
+                </div>
+                <div className="hero-showcase-books">
+                  {HERO_BOOKS.map((book, index) => (
+                    <div className="hero-showcase-book" key={book.isbn}>
+                      <BookCover
+                        book={{ ...book, color: BOOK_COLORS[index], ink: '#20362b' }}
+                        flat
+                        style={{ width: 'clamp(72px, 24vw, 108px)', height: 'auto', aspectRatio: '2 / 3' }}
+                      />
+                    </div>
+                  ))}
+                </div>
+                <div className="hero-showcase-footer" id="library-hours">
+                  <div className="hero-showcase-meta">
+                    <span className="hero-showcase-meta-icon"><IconClock size={16} /></span>
+                    <span><small>Mở cửa hôm nay</small><strong>7:30 – 21:00</strong></span>
+                  </div>
+                  <div className="hero-showcase-meta">
+                    <span className="hero-showcase-meta-icon"><IconSparkles size={16} /></span>
+                    <span><small>Gợi ý đọc</small><strong>Ý tưởng mới mỗi ngày</strong></span>
+                  </div>
+                </div>
               </div>
-              <div className="hero-cover hero-cover-middle">
-                <BookCover book={{ ...BOOKS[1], color: BOOK_COLORS[1], ink: '#413522' }} />
-              </div>
-              <div className="hero-cover hero-cover-front">
-                <BookCover book={{ ...BOOKS[0], color: BOOK_COLORS[0], ink: '#263d2d' }} />
-              </div>
-              <div className="hero-float-card hero-float-hours" id="library-hours">
-                <span className="hero-float-icon"><IconClock size={18} /></span>
-                <span><strong>Mở cửa hôm nay</strong><small>7:30 – 21:00</small></span>
-              </div>
-              <div className="hero-float-card hero-float-discover">
-                <span className="hero-float-icon"><IconSparkles size={18} /></span>
-                <span><strong>Ý tưởng mới</strong><small>Bắt đầu từ một trang sách</small></span>
-              </div>
-              <span className="hero-art-caption">Một góc nhỏ cho những ý tưởng lớn.</span>
             </div>
           </div>
         </section>
@@ -143,31 +136,31 @@ export default function LandingPage() {
                 <h2>Có thể bạn sẽ thích</h2>
                 <p>Một vài lựa chọn hay để bắt đầu hành trình đọc của bạn.</p>
               </div>
-              <Link to="/books" className="site-text-link">Xem toàn bộ kho sách <IconArrowRight size={17} /></Link>
+              <Link to={catalogPath} className="site-text-link">
+                {user ? 'Vào kho sách' : 'Đăng nhập để chọn sách mượn'} <IconArrowRight size={17} />
+              </Link>
             </div>
-            {catalogError && <p className="site-catalog-note" role="status">{catalogError}</p>}
             <div className="site-book-grid">
-              {books.slice(0, 6).map((book, index) => (
+              {BOOKS.slice(0, 6).map((book, index) => (
                 <article className="site-book-card" key={book._id || book.isbn || book.title}>
-                  <Link to={bookPath(book)} className="site-book-visual" aria-label={`Xem ${book.title}`}>
+                  <div className="site-book-visual" aria-label={`Bìa sách ${book.title}`}>
                     <span className="site-book-category">{book.category?.name || book.category || 'Sách hay'}</span>
                     <div className="site-book-cover">
                       <BookCover book={{ ...book, color: BOOK_COLORS[index % BOOK_COLORS.length], ink: '#20362b' }} flat />
                     </div>
-                    <span className={`site-stock ${book.availableCopies > 0 ? 'is-available' : 'is-unavailable'}`}>
-                      <span />{book.availableCopies > 0 ? 'Còn sách' : 'Đang được mượn'}
-                    </span>
-                  </Link>
+                  </div>
                   <div className="site-book-info">
-                    <h3><Link to={bookPath(book)}>{book.title}</Link></h3>
+                    <h3>{book.title}</h3>
                     <p>{book.author}</p>
-                    {book.rating ? <span className="site-rating">★ <b>{book.rating}</b><span> / 5</span></span> : <span className="site-rating site-rating-muted">Được bạn đọc yêu thích</span>}
+                    <span className="site-book-description">{book.description}</span>
                   </div>
                 </article>
               ))}
             </div>
             <div className="site-catalog-mobile-link">
-              <Link to="/books" className="btn btn-outline-primary">Xem toàn bộ kho sách <IconArrowRight size={17} /></Link>
+              <Link to={catalogPath} className="btn btn-outline-primary">
+                {user ? 'Vào kho sách' : 'Đăng nhập để chọn sách mượn'} <IconArrowRight size={17} />
+              </Link>
             </div>
           </div>
         </section>

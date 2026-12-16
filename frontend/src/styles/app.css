@@ -543,6 +543,16 @@ a {
   opacity: 0.75;
 }
 
+.site-book-description {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: 0.72rem;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
 .book-flat .book {
   transform: none;
 }
@@ -2961,7 +2971,10 @@ h6 {
 
 .site-hero-art {
   position: relative;
+  display: grid;
   min-height: 445px;
+  min-width: 0;
+  place-items: center;
   isolation: isolate;
 }
 
@@ -3001,83 +3014,26 @@ h6 {
   opacity: 0.55;
 }
 
-.hero-cover {
-  position: absolute;
+.hero-book-showcase {
+  position: relative;
   z-index: 2;
-  width: 164px;
-  filter: drop-shadow(0 26px 26px rgba(27, 44, 34, 0.2));
+  width: min(100%, 440px);
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--panel);
+  box-shadow: 0 24px 60px rgba(26, 45, 33, 0.13);
 }
 
-.hero-cover .book {
-  width: 100%;
-  min-height: 246px;
-  border-radius: 5px 13px 13px 5px;
-}
-
-.hero-cover-back {
-  top: 86px;
-  left: 8%;
-  transform: rotate(-12deg);
-}
-
-.hero-cover-back .book {
-  transform: rotateY(22deg) rotate(-3deg);
-}
-
-.hero-cover-middle {
-  top: 37px;
-  right: 12%;
-  z-index: 3;
-  transform: rotate(9deg);
-}
-
-.hero-cover-middle .book {
-  transform: rotateY(-16deg) rotate(3deg);
-}
-
-.hero-cover-front {
-  top: 142px;
-  left: 35%;
-  z-index: 4;
-  transform: rotate(-2deg);
-}
-
-.hero-cover-front .book {
-  transform: rotateY(-9deg);
-}
-
-.hero-float-card {
-  position: absolute;
-  z-index: 5;
+.hero-showcase-heading {
   display: flex;
   align-items: center;
   gap: 0.65rem;
-  padding: 0.72rem 0.9rem;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--panel);
-  box-shadow: 0 16px 42px rgba(26, 45, 33, 0.12);
 }
 
-.hero-float-card > span:last-child {
-  display: flex;
-  flex-direction: column;
-}
-
-.hero-float-card strong {
-  font-size: 0.72rem;
-}
-
-.hero-float-card small {
-  margin-top: 0.12rem;
-  color: var(--text-2);
-  font-size: 0.66rem;
-}
-
-.hero-float-icon {
+.hero-showcase-mark,
+.hero-showcase-meta-icon {
   display: grid;
-  width: 35px;
-  height: 35px;
   flex: none;
   place-items: center;
   border-radius: 11px;
@@ -3085,27 +3041,95 @@ h6 {
   color: var(--accent);
 }
 
-[data-bs-theme='dark'] .hero-float-icon {
+.hero-showcase-mark {
+  width: 38px;
+  height: 38px;
+}
+
+[data-bs-theme='dark'] .hero-showcase-mark,
+[data-bs-theme='dark'] .hero-showcase-meta-icon {
   background: #2b3d31;
 }
 
-.hero-float-hours {
-  top: 20px;
-  left: -1%;
+.hero-showcase-title,
+.hero-showcase-meta > span:last-child {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
 }
 
-.hero-float-discover {
-  right: -2%;
-  bottom: 25px;
+.hero-showcase-title strong {
+  color: var(--text);
+  font-size: 0.82rem;
 }
 
-.hero-art-caption {
-  position: absolute;
-  right: 2%;
-  bottom: -2px;
-  color: var(--text-3);
-  font-size: 0.73rem;
-  font-style: italic;
+.hero-showcase-title small,
+.hero-showcase-meta small {
+  margin-top: 0.12rem;
+  color: var(--text-2);
+  font-size: 0.64rem;
+}
+
+.hero-showcase-badge {
+  margin-left: auto;
+  padding: 0.35rem 0.55rem;
+  border-radius: 999px;
+  background: #edf2e4;
+  color: var(--accent);
+  font-size: 0.57rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+[data-bs-theme='dark'] .hero-showcase-badge {
+  background: #2b3d31;
+  color: #c7e2a2;
+}
+
+.hero-showcase-books {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(0.2rem, 1.5vw, 0.65rem);
+  padding: 1rem 0 0.9rem;
+}
+
+.hero-showcase-book {
+  flex: none;
+  filter: drop-shadow(0 12px 12px rgba(35, 49, 37, 0.16));
+}
+
+.hero-showcase-book:first-child {
+  transform: translateY(6px);
+}
+
+.hero-showcase-book:last-child {
+  transform: translateY(6px);
+}
+
+.hero-showcase-footer {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--line);
+}
+
+.hero-showcase-meta {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.hero-showcase-meta-icon {
+  width: 30px;
+  height: 30px;
+}
+
+.hero-showcase-meta strong {
+  color: var(--text);
+  font-size: 0.66rem;
 }
 
 .site-facts {
@@ -3194,13 +3218,6 @@ h6 {
   border: 1px solid var(--line);
   border-radius: 17px;
   background: var(--panel);
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-}
-
-.site-book-card:hover {
-  transform: translateY(-4px);
-  border-color: rgba(40, 105, 79, 0.28);
-  box-shadow: 0 16px 35px rgba(31, 57, 40, 0.09);
 }
 
 .site-book-visual {
@@ -3256,11 +3273,6 @@ h6 {
   width: 105px;
   height: 158px;
   filter: drop-shadow(0 13px 14px rgba(38, 53, 41, 0.17));
-  transition: transform 0.25s ease;
-}
-
-.site-book-card:hover .site-book-cover {
-  transform: translateY(-4px) rotate(-2deg);
 }
 
 .site-book-cover .book-3d,
@@ -3852,8 +3864,6 @@ h6 {
 @media (max-width: 1100px) {
   .site-hero-grid { min-height: 530px; }
   .site-hero-copy h1 { font-size: clamp(2.5rem, 5.2vw, 3.7rem); }
-  .hero-cover { width: 145px; }
-  .hero-cover .book { min-height: 218px; }
   .hero-art-sun { width: 285px; height: 285px; }
   .hero-art-ring-one { width: 365px; height: 365px; }
   .hero-art-ring-two { width: 440px; height: 440px; }
@@ -3904,16 +3914,15 @@ h6 {
   }
 
   .site-hero-art { min-height: 385px; }
-  .hero-cover { width: 125px; }
-  .hero-cover .book { min-height: 190px; }
-  .hero-cover-back { top: 76px; left: 2%; }
-  .hero-cover-middle { top: 40px; right: 4%; }
-  .hero-cover-front { top: 130px; left: 31%; }
   .hero-art-sun { width: 245px; height: 245px; }
   .hero-art-ring-one { width: 320px; height: 320px; }
   .hero-art-ring-two { width: 395px; height: 395px; }
-  .hero-float-discover { right: -3%; bottom: 5px; }
   .site-footer-inner { flex-wrap: wrap; padding-top: 1rem; padding-bottom: 1rem; }
+}
+
+@media (max-width: 860px) {
+  .site-hero-grid { grid-template-columns: 1fr; }
+  .site-hero-art { width: min(100%, 440px); margin: 0 auto; }
 }
 
 @media (max-width: 767px) {
@@ -3931,18 +3940,13 @@ h6 {
 
   .site-hero-copy h1 { font-size: clamp(2.6rem, 11vw, 3.7rem); }
   .site-hero-description { font-size: 0.94rem; }
-  .site-hero-art { min-height: 360px; margin: 0 auto; width: min(100%, 440px); }
-  .hero-cover { width: 125px; }
-  .hero-cover .book { min-height: 190px; }
-  .hero-cover-back { top: 72px; left: 8%; }
-  .hero-cover-middle { top: 34px; right: 10%; }
-  .hero-cover-front { top: 119px; left: 35%; }
+  .site-hero-art { min-height: 380px; margin: 0 auto; width: min(100%, 440px); }
   .hero-art-sun { width: 245px; height: 245px; }
   .hero-art-ring-one { width: 315px; height: 315px; }
   .hero-art-ring-two { width: 370px; height: 370px; }
-  .hero-float-hours { top: 5px; left: 0; }
-  .hero-float-discover { right: 0; bottom: 5px; }
-  .hero-art-caption { right: 10%; bottom: -15px; }
+  .hero-showcase-footer { gap: 0.5rem; }
+  .hero-showcase-meta { gap: 0.4rem; }
+  .hero-showcase-meta-icon { width: 28px; height: 28px; }
   .site-facts { grid-template-columns: repeat(2, 1fr); margin-top: 0; }
   .site-fact { padding: 0.95rem 1rem; }
   .site-fact:nth-child(3) { border-left: 0; }
@@ -4015,15 +4019,17 @@ h6 {
   .site-nav-actions .btn { padding-inline: 0.6rem; }
   .site-nav-actions .btn svg { display: none; }
   .site-hero-actions { align-items: flex-start; flex-direction: column; gap: 0.85rem; }
-  .site-hero-art { min-height: 330px; }
-  .hero-cover { width: 108px; }
-  .hero-cover .book { min-height: 164px; }
-  .hero-cover-front { top: 110px; left: 34%; }
-  .hero-cover-back { top: 78px; }
-  .hero-cover-middle { top: 40px; }
+  .site-hero-art { min-height: 340px; }
+  .hero-book-showcase { padding: 0.8rem; }
+  .hero-showcase-badge { display: none; }
+  .hero-showcase-title strong { font-size: 0.76rem; }
+  .hero-showcase-title small,
+  .hero-showcase-meta small { font-size: 0.58rem; }
+  .hero-showcase-footer { grid-template-columns: 1fr; gap: 0.45rem; }
+  .hero-showcase-meta strong { font-size: 0.62rem; }
   .hero-art-sun { width: 215px; height: 215px; }
-  .hero-art-ring-one { width: 280px; height: 280px; }
-  .hero-art-ring-two { width: 335px; height: 335px; }
+  .hero-art-ring-one { width: min(100%, 280px); height: auto; aspect-ratio: 1; }
+  .hero-art-ring-two { width: min(100%, 335px); height: auto; aspect-ratio: 1; }
   .hero-float-card { padding: 0.55rem 0.65rem; }
   .hero-float-card strong { font-size: 0.65rem; }
   .hero-float-card small { font-size: 0.58rem; }
