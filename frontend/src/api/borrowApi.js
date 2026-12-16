@@ -19,7 +19,7 @@ const borrowApi = {
   approve: (borrowId) => axiosClient.patch(`/borrows/${borrowId}/approve`),
   reject: (borrowId, reason) => axiosClient.patch(`/borrows/${borrowId}/reject`, { reason }),
 
-  // Gia hạn thêm 7 ngày (tối đa một lần)
+  // Gia hạn phiếu mượn (tối đa một lần)
   extend: (borrowId) => axiosClient.patch(`/borrows/${borrowId}/extend`),
 
   // Mượn sách

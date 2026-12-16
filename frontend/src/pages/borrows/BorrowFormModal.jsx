@@ -11,7 +11,7 @@ const getList = (response) => {
   if (Array.isArray(response)) return response;
   if (Array.isArray(response?.data)) return response.data;
   if (Array.isArray(response?.data?.data)) return response.data.data;
-  return [];
+  throw new Error('Máy chủ trả về danh sách không hợp lệ.');
 };
 
 const getBorrow = (response) => {
@@ -21,11 +21,25 @@ const getBorrow = (response) => {
     || response;
 };
 
+const localDate = (date) =>
+  new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 10);
+
+const defaultDueDate = () => {
+  const date = new Date();
+  date.setDate(date.getDate() + LIBRARY_POLICY.borrowDays);
+  return localDate(date);
+};
+
 export default function BorrowFormModal({ open, onClose, onCreated }) {
   const [readers, setReaders] = useState([]);
   const [books, setBooks] = useState([]);
   const [userId, setUserId] = useState('');
   const [bookId, setBookId] = useState('');
+  const [minDueDate] = useState(() => localDate(new Date()));
+  const [dueDate, setDueDate] = useState(defaultDueDate);
+  const [notes, setNotes] = useState('');
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -36,6 +50,8 @@ export default function BorrowFormModal({ open, onClose, onCreated }) {
     setError('');
     setUserId('');
     setBookId('');
+    setDueDate(defaultDueDate());
+    setNotes('');
     onClose();
   };
 
@@ -88,8 +104,8 @@ export default function BorrowFormModal({ open, onClose, onCreated }) {
   }, [open]);
 
   const submit = async () => {
-    if (!userId || !bookId) {
-      setError('Vui lòng chọn bạn đọc và sách.');
+    if (!userId || !bookId || !dueDate) {
+      setError('Vui lòng chọn bạn đọc, sách và hạn trả.');
       return;
     }
 
@@ -109,6 +125,8 @@ export default function BorrowFormModal({ open, onClose, onCreated }) {
       const response = await borrowApi.borrow({
         userId,
         bookId,
+        dueDate,
+        notes: notes.trim(),
       });
 
       const borrow = getBorrow(response);
@@ -120,6 +138,8 @@ export default function BorrowFormModal({ open, onClose, onCreated }) {
       onCreated(borrow);
       setUserId('');
       setBookId('');
+      setDueDate(defaultDueDate());
+      setNotes('');
       onClose();
     } catch (err) {
       setError(err.message || 'Không thể lập phiếu mượn.');
@@ -233,6 +253,32 @@ export default function BorrowFormModal({ open, onClose, onCreated }) {
             )}
           </div>
 
+          <div className="col-12">
+            <label className="form-label" htmlFor="borrow-due-date">
+              Hạn trả <span className="text-danger">*</span>
+            </label>
+            <input
+              id="borrow-due-date"
+              type="date"
+              className="form-control"
+              min={minDueDate}
+              value={dueDate}
+              onChange={(event) => setDueDate(event.target.value)}
+              required
+            />
+          </div>
+
+          <div className="col-12">
+            <label className="form-label" htmlFor="borrow-notes">Ghi chú</label>
+            <input
+              id="borrow-notes"
+              className="form-control"
+              value={notes}
+              onChange={(event) => setNotes(event.target.value)}
+              maxLength={500}
+            />
+          </div>
+
           {selectedReader && (
             <div className="col-12">
               <div className="form-success">
@@ -245,7 +291,7 @@ export default function BorrowFormModal({ open, onClose, onCreated }) {
                 </div>
 
                 <div className="small">
-                  Thời hạn mượn: {LIBRARY_POLICY.borrowDays} ngày kể từ ngày nhận sách.
+                  Hạn trả theo ngày đã chọn.
                 </div>
 
                 <div className="small">

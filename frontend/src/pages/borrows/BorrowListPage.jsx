@@ -43,7 +43,7 @@ const getList = (response) => {
   if (Array.isArray(response?.data)) return response.data;
   if (Array.isArray(response?.data?.data)) return response.data.data;
 
-  return [];
+  throw new Error('Máy chủ trả về danh sách phiếu mượn không hợp lệ.');
 };
 
 const getBorrow = (response) => {

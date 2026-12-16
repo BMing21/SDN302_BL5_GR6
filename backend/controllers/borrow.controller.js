@@ -12,6 +12,7 @@ const {
 } = require("../config/libraryPolicy");
 
 const ACTIVE_BORROW_STATUSES = ["pending", "borrowed", "overdue"];
+const BORROW_STATUSES = [...ACTIVE_BORROW_STATUSES, "returned", "rejected"];
 const MS_PER_DAY = 86400000;
 
 const today = () => {
@@ -160,6 +161,45 @@ const getBorrowingBlock = async (
     }
 
     return null;
+};
+
+exports.getBorrows = async (req, res, next) => {
+    try {
+        const { status } = req.query;
+        if (
+            status !== undefined &&
+            (typeof status !== "string" ||
+                (status !== "All" && !BORROW_STATUSES.includes(status)))
+        ) {
+            return res.status(400).json({
+                error: "Trạng thái phiếu mượn không hợp lệ",
+            });
+        }
+
+        const filter = status && status !== "All" && status !== "overdue"
+            ? { status }
+            : {};
+
+        const borrows = await Borrow.find(filter).sort({ createdAt: -1 });
+        const results = borrows
+            .map(toBorrowResponse)
+            .filter(borrow => !status || status === "All" || borrow.status === status);
+
+        return res.status(200).json(results);
+    } catch (error) {
+        next(error);
+    }
+};
+
+exports.getMyBorrows = async (req, res, next) => {
+    try {
+        const borrows = await Borrow.find({ userId: req.user.id })
+            .sort({ createdAt: -1 });
+
+        return res.status(200).json(borrows.map(toBorrowResponse));
+    } catch (error) {
+        next(error);
+    }
 };
 
 exports.requestBorrow = async (req, res, next) => {
@@ -467,7 +507,7 @@ exports.rejectRequest = async (req, res, next) => {
 
 exports.borrowBook = async (req, res, next) => {
     try {
-        const { userId, bookId } = req.body;
+        const { userId, bookId, dueDate: requestedDueDate, notes } = req.body;
 
         if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
             return res.status(400).json({
@@ -478,6 +518,24 @@ exports.borrowBook = async (req, res, next) => {
         if (!bookId || !mongoose.Types.ObjectId.isValid(bookId)) {
             return res.status(400).json({
                 error: "Book ID không hợp lệ",
+            });
+        }
+
+        if (
+            requestedDueDate !== undefined &&
+            (!isValidDate(requestedDueDate) || requestedDueDate < today())
+        ) {
+            return res.status(400).json({
+                error: "Hạn trả phải là ngày hợp lệ và không được trước hôm nay",
+            });
+        }
+
+        if (
+            notes !== undefined &&
+            (typeof notes !== "string" || notes.length > 500)
+        ) {
+            return res.status(400).json({
+                error: "Ghi chú không được vượt quá 500 ký tự",
             });
         }
 
@@ -521,7 +579,7 @@ exports.borrowBook = async (req, res, next) => {
         }
 
         const borrowDate = today();
-        const dueDate = addDays(borrowDate, BORROW_DAYS);
+        const dueDate = requestedDueDate || addDays(borrowDate, BORROW_DAYS);
 
         const updatedBook = await Book.findOneAndUpdate(
             {
@@ -560,6 +618,7 @@ exports.borrowBook = async (req, res, next) => {
                 fine: 0,
                 finePaid: false,
                 renewalCount: 0,
+                notes: typeof notes === "string" ? notes.trim() : "",
             });
         } catch (error) {
             await Book.updateOne(

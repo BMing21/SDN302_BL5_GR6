@@ -3,6 +3,8 @@ const express = require("express");
 const router = express.Router();
 
 const {
+    getBorrows,
+    getMyBorrows,
     requestBorrow,
     cancelRequest,
     approveRequest,
@@ -25,6 +27,20 @@ router.post(
     authenticate,
     authorize("librarian", "admin"),
     asyncHandler(borrowBook)
+);
+
+router.get(
+    "/",
+    authenticate,
+    authorize("librarian", "admin"),
+    asyncHandler(getBorrows)
+);
+
+router.get(
+    "/my",
+    authenticate,
+    authorize("member"),
+    asyncHandler(getMyBorrows)
 );
 
 router.post(
