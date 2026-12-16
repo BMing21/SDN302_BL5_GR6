@@ -15,7 +15,7 @@ const {
     payFine,
 } = require("../controllers/borrow.controller");
 const {
-    authenticate,
+    verifyToken,
     authorize,
 } = require("../middlewares/auth.middleware");
 
@@ -24,70 +24,70 @@ const asyncHandler = (fn) => (req, res, next) =>
 
 router.post(
     "/",
-    authenticate,
+    verifyToken,
     authorize("librarian", "admin"),
     asyncHandler(borrowBook)
 );
 
 router.get(
     "/",
-    authenticate,
+    verifyToken,
     authorize("librarian", "admin"),
     asyncHandler(getBorrows)
 );
 
 router.get(
     "/my",
-    authenticate,
+    verifyToken,
     authorize("member"),
     asyncHandler(getMyBorrows)
 );
 
 router.post(
     "/request",
-    authenticate,
+    verifyToken,
     authorize("member"),
     asyncHandler(requestBorrow)
 );
 
 router.patch(
     "/:id/approve",
-    authenticate,
+    verifyToken,
     authorize("librarian", "admin"),
     asyncHandler(approveRequest)
 );
 
 router.patch(
     "/:id/reject",
-    authenticate,
+    verifyToken,
     authorize("librarian", "admin"),
     asyncHandler(rejectRequest)
 );
 
 router.delete(
     "/:id",
-    authenticate,
+    verifyToken,
     authorize("member"),
     asyncHandler(cancelRequest)
 );
 
 router.put(
     "/:id/return",
-    authenticate,
+    verifyToken,
     authorize("librarian", "admin"),
     asyncHandler(returnBook)
 );
 
 router.patch(
     "/:id/extend",
-    authenticate,
+    verifyToken,
     authorize("member"),
     asyncHandler(extendBorrow)
 );
 
 router.patch(
     "/:id/pay-fine",
-    authenticate,
+    verifyToken,
     authorize("librarian", "admin"),
     asyncHandler(payFine)
 );
