@@ -2,7 +2,6 @@
 // Trang chủ của ADMIN: tổng quan tài khoản trong hệ thống
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { IconUserPlus, IconLockOpen, IconArrowRight } from '@tabler/icons-react';
 import PageHeader from '../../components/common/PageHeader';
 import StatCard from '../../components/common/StatCard';
 import StatusBadge from '../../components/common/StatusBadge';
@@ -43,14 +42,12 @@ export default function AdminHomePage() {
         title="Trang quản trị"
         subtitle={`Xin chào ${user.name.split(' ').pop()}, đây là tình hình tài khoản trong hệ thống.`}
         actions={
-          <Link to="/members" className="btn btn-primary">
-            <IconUserPlus size={17} className="me-1" /> Quản lý thành viên
-          </Link>
+          <Link to="/members" className="btn btn-primary">Quản lý thành viên</Link>
         }
       />
-      <div className="page-body">
+      <div className="py-3">
         <div className="container-xl">
-          {error && <div className="form-error mb-3">{error}</div>}
+          {error && <div className="alert alert-danger" role="alert">{error}</div>}
 
           <div className="row g-3">
             <div className="col-6 col-lg-3"><StatCard label="Tổng tài khoản" value={users.length} highlight /></div>
@@ -66,19 +63,18 @@ export default function AdminHomePage() {
             <div className="col-lg-7">
               <div className="card h-100">
                 <div className="card-header">
-                  <h3 className="card-title">Tài khoản mới nhất</h3>
-                  <Link to="/members" className="ms-auto small fw-bold">Xem tất cả <IconArrowRight size={14} /></Link>
+                  <h2 className="h5 mb-0">Tài khoản mới nhất</h2>
+                  <Link to="/members" className="ms-auto">Xem tất cả</Link>
                 </div>
-                <div className="card-body py-1">
+                <div className="list-group list-group-flush">
                   {newest.map((u) => (
-                    <div key={u._id} className="task">
-                      <span className="avatar avatar-sm">{u.name.charAt(0)}</span>
-                      <div className="flex-fill lh-sm text-truncate">
+                    <div key={u._id} className="list-group-item d-flex flex-wrap align-items-center gap-2">
+                      <div className="flex-fill text-truncate">
                         <div className="fw-bold text-truncate">{u.name}</div>
                         <div className="small text-secondary text-truncate">{u.email}</div>
                       </div>
                       <StatusBadge value={u.role} map={ROLE_LABELS} />
-                      <span className="small text-secondary" style={{ width: 80, textAlign: 'right' }}>{formatDate(u.createdAt)}</span>
+                      <span className="small text-muted">{formatDate(u.createdAt)}</span>
                     </div>
                   ))}
                 </div>
@@ -88,19 +84,16 @@ export default function AdminHomePage() {
             {/* Tài khoản bị khóa */}
             <div className="col-lg-5">
               <div className="card h-100">
-                <div className="card-header"><h3 className="card-title">Tài khoản bị khóa</h3></div>
-                <div className="card-body py-1">
-                  {locked.length === 0 && <div className="text-secondary py-4 text-center">Không có tài khoản nào bị khóa.</div>}
+                <div className="card-header"><h2 className="h5 mb-0">Tài khoản bị khóa</h2></div>
+                <div className="list-group list-group-flush">
+                  {locked.length === 0 && <div className="list-group-item text-muted">Không có tài khoản nào bị khóa.</div>}
                   {locked.map((u) => (
-                    <div key={u._id} className="task">
-                      <span className="avatar avatar-sm">{u.name.charAt(0)}</span>
-                      <div className="flex-fill lh-sm text-truncate">
+                    <div key={u._id} className="list-group-item d-flex align-items-center gap-2">
+                      <div className="flex-fill text-truncate">
                         <div className="fw-bold text-truncate">{u.name}</div>
                         <div className="small text-secondary">{ROLE_LABELS[u.role]?.label}</div>
                       </div>
-                      <button className="btn btn-sm btn-outline" type="button" onClick={() => handleUnlock(u)}>
-                        <IconLockOpen size={15} className="me-1" /> Mở khóa
-                      </button>
+                      <button className="btn btn-sm btn-outline-secondary" type="button" onClick={() => handleUnlock(u)}>Mở khóa</button>
                     </div>
                   ))}
                 </div>

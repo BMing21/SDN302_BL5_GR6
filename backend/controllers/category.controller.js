@@ -36,7 +36,7 @@ exports.createCategory = async (req, resp, next) => {
         }
 
         const trimmedName = name.trim();
-        const existing = await Category.findOne({ name: { $regex: `^${trimmedName}$`, $options: 'i' } });
+        const existing = await Category.findOne({ name: trimmedName });
         if (existing) {
             return resp.status(400).json({ error: `Danh mục "${trimmedName}" đã tồn tại` });
         }
@@ -75,24 +75,21 @@ exports.updateCategory = async (req, resp, next) => {
             const trimmedName = name.trim();
             // Nếu đổi tên, kiểm tra tên mới có bị trùng không
             if (trimmedName.toLowerCase() !== oldName.toLowerCase()) {
-                const duplicate = await Category.findOne({
-                    _id: { $ne: id },
-                    name: { $regex: `^${trimmedName}$`, $options: 'i' },
-                });
+                const duplicate = await Category.findOne({ _id: { $ne: id }, name: trimmedName });
                 if (duplicate) {
                     return resp.status(400).json({ error: `Danh mục "${trimmedName}" đã tồn tại` });
                 }
             }
             category.name = trimmedName;
-
-            // Đồng bộ tên danh mục mới sang các cuốn sách cũ
-            if (trimmedName !== oldName) {
-                await Book.updateMany({ category: oldName }, { category: trimmedName });
-            }
         }
 
         if (description !== undefined) {
             category.description = description.trim();
+        }
+
+        // Đồng bộ tên danh mục mới sang các cuốn sách cũ
+        if (category.name !== oldName) {
+            await Book.updateMany({ category: oldName }, { category: category.name });
         }
 
         await category.save();

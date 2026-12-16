@@ -51,14 +51,13 @@ export default function ProfilePage() {
   return (
     <>
       <PageHeader title="Hồ sơ cá nhân" />
-      <div className="page-body">
+      <div className="py-3">
         <div className="container-xl">
           <div className="row g-4">
             <div className="col-lg-4">
               <div className="card">
                 <div className="card-body text-center py-5">
-                  <span className="avatar avatar-xl avatar-lime mb-3" style={{ fontSize: '2.2rem' }}>{user.name.charAt(0)}</span>
-                  <h2 className="mb-1">{user.name}</h2>
+                  <h2 className="h4 mb-1">{user.name}</h2>
                   <div className="text-secondary mb-3">{user.email}</div>
                   <StatusBadge value={user.role} map={ROLE_LABELS} />
                 </div>
@@ -68,9 +67,9 @@ export default function ProfilePage() {
             <div className="col-lg-8 d-flex flex-column gap-4">
               <form className="card" onSubmit={handleSubmit} noValidate>
                 <div className="card-body">
-                  <h3 className="card-title mb-4">Thông tin cá nhân</h3>
-                  {error && <div className="form-error mb-3">{error}</div>}
-                  {success && <div className="form-success mb-3">{success}</div>}
+                  <h2 className="h5 mb-4">Thông tin cá nhân</h2>
+                  {error && <div className="alert alert-danger" role="alert">{error}</div>}
+                  {success && <div className="alert alert-success" role="status">{success}</div>}
 
                   <div className="row g-3">
                     <div className="col-md-6">

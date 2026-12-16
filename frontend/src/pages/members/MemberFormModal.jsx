@@ -2,7 +2,6 @@
 // Admin tạo tài khoản mới (sau đó thông tin cá nhân do chính người dùng tự sửa trong Hồ sơ)
 import { useState } from 'react';
 import Modal from '../../components/common/Modal';
-import Select from '../../components/common/Select';
 import userApi from '../../api/userApi';
 import { ROLE_LABELS } from '../../constants/sampleData';
 
@@ -44,7 +43,7 @@ export default function MemberFormModal({ onClose, onSaved }) {
       title="Thêm thành viên"
       footer={
         <>
-          <button type="button" className="btn btn-ghost" onClick={onClose}>Hủy</button>
+          <button type="button" className="btn btn-secondary" onClick={onClose}>Hủy</button>
           <button type="submit" form="member-form" className="btn btn-primary" disabled={loading}>
             {loading ? 'Đang lưu…' : 'Thêm'}
           </button>
@@ -52,7 +51,7 @@ export default function MemberFormModal({ onClose, onSaved }) {
       }
     >
       <form id="member-form" onSubmit={handleSubmit} noValidate>
-        {error && <div className="form-error mb-3">{error}</div>}
+        {error && <div className="alert alert-danger" role="alert">{error}</div>}
         <div className="row g-3">
           <div className="col-12">
             <label className="form-label">Họ và tên</label>
@@ -64,11 +63,9 @@ export default function MemberFormModal({ onClose, onSaved }) {
           </div>
           <div className="col-md-5">
             <label className="form-label">Vai trò</label>
-            <Select
-              value={form.role}
-              onChange={(role) => setForm({ ...form, role })}
-              options={Object.entries(ROLE_LABELS).map(([k, v]) => ({ value: k, label: v.label }))}
-            />
+            <select className="form-select" value={form.role} onChange={(event) => setForm({ ...form, role: event.target.value })}>
+              {Object.entries(ROLE_LABELS).map(([key, value]) => <option key={key} value={key}>{value.label}</option>)}
+            </select>
           </div>
           <div className="col-md-6">
             <label className="form-label">MSSV / Mã NV</label>
@@ -84,7 +81,7 @@ export default function MemberFormModal({ onClose, onSaved }) {
               value={form.password} onChange={handleChange} />
           </div>
         </div>
-        <div className="form-hint mt-3">Sau khi tạo, thông tin cá nhân do chính người dùng tự cập nhật trong Hồ sơ.</div>
+        <div className="form-text">Sau khi tạo, thông tin cá nhân do chính người dùng tự cập nhật trong Hồ sơ.</div>
       </form>
     </Modal>
   );

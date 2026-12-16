@@ -50,8 +50,8 @@ exports.createReview = async (req, resp, next) => {
         }
 
         const numericRating = Number(rating);
-        if (!numericRating || numericRating < 1 || numericRating > 5) {
-            return resp.status(400).json({ error: 'Đánh giá phải từ 1 đến 5 sao' });
+        if (!Number.isInteger(numericRating) || numericRating < 1 || numericRating > 5) {
+            return resp.status(400).json({ error: 'Đánh giá phải là số nguyên từ 1 đến 5 sao' });
         }
         if (!comment || !comment.trim()) {
             return resp.status(400).json({ error: 'Vui lòng nhập nội dung đánh giá' });

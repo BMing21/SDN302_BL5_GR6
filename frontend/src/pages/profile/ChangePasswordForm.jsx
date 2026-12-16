@@ -39,9 +39,9 @@ export default function ChangePasswordForm() {
   return (
     <form className="card" onSubmit={handleSubmit} noValidate>
       <div className="card-body">
-        <h3 className="card-title mb-4">Đổi mật khẩu</h3>
-        {error && <div className="form-error mb-3">{error}</div>}
-        {success && <div className="form-success mb-3">{success}</div>}
+        <h2 className="h5 mb-4">Đổi mật khẩu</h2>
+        {error && <div className="alert alert-danger" role="alert">{error}</div>}
+        {success && <div className="alert alert-success" role="status">{success}</div>}
 
         <div className="row g-3">
           <div className="col-md-4">
@@ -58,7 +58,7 @@ export default function ChangePasswordForm() {
           </div>
         </div>
         <div className="text-end mt-4">
-          <button className="btn btn-outline" type="submit" disabled={loading}>
+          <button className="btn btn-primary" type="submit" disabled={loading}>
             {loading ? 'Đang lưu…' : 'Đổi mật khẩu'}
           </button>
         </div>

@@ -355,7 +355,6 @@ export default function BorrowListPage() {
           </>
         }
       />
-
       <div className="page-body">
         <div className="container-xl">
           {error && (

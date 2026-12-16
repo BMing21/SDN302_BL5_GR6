@@ -30,7 +30,7 @@ export default function LibrarianHomePage() {
   return (
     <>
       <PageHeader title="Quầy thủ thư" subtitle="Các thao tác và việc cần theo dõi" />
-      <div className="page-body">
+      <div className="py-3">
         <div className="container-xl">
           <div className="row g-3 mb-4">
             {quick.map(({ key, title, text, to }) => (

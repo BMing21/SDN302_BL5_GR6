@@ -1,10 +1,8 @@
 // Người phụ trách: Phần xác thực
 import { Outlet, Link, Navigate, useLocation } from 'react-router-dom';
-import BookCover from '../components/common/BookCover';
 import { useAuth } from '../context/AuthContext';
-import { BOOKS } from '../constants/sampleData';
 
-// Khung đăng nhập / đăng ký: nửa trái khối lime + sách 3D, nửa phải là form
+// Khung đăng nhập và đăng ký dùng bố cục Bootstrap cơ bản.
 export default function AuthLayout() {
   const { user } = useAuth();
   const location = useLocation();
@@ -14,21 +12,17 @@ export default function AuthLayout() {
   if (user) return <Navigate to={location.state?.from || '/dashboard'} replace />;
 
   return (
-    <div className="auth">
-      <aside className="auth-side">
-        <Link to="/" className="lp-logo">fu<b>.</b>library</Link>
-        <div className="auth-books">
-          <BookCover book={{ ...BOOKS[1], color: '#0e1a14', ink: '#d8ff5c' }} size="lg" />
+    <main className="container min-vh-100 d-flex align-items-center justify-content-center py-4">
+      <div className="row w-100 justify-content-center">
+        <div className="col-12 col-md-8 col-lg-5 col-xl-4">
+          <div className="mb-3"><Link to="/" className="navbar-brand">FU Library</Link></div>
+          <div className="card">
+            <div className="card-body p-4">
+              <Outlet />
+            </div>
+          </div>
         </div>
-        <h2>Một tấm thẻ.<br />Cả nghìn<br />cuốn sách.</h2>
-        <p className="mb-0">Mở cửa 7:30 – 21:00, mỗi ngày.</p>
-      </aside>
-
-      <main className="auth-main">
-        <div className="auth-card">
-          <Outlet />
-        </div>
-      </main>
-    </div>
+      </div>
+    </main>
   );
 }

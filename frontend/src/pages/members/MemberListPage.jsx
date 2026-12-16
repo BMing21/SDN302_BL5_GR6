@@ -1,6 +1,5 @@
 // Người phụ trách: Người 1 (Thành viên & thẻ thư viện)
 import { useEffect, useState } from 'react';
-import { IconUserPlus, IconSearch, IconUserCog, IconLock, IconLockOpen } from '@tabler/icons-react';
 import PageHeader from '../../components/common/PageHeader';
 import StatusBadge from '../../components/common/StatusBadge';
 import MemberFormModal from './MemberFormModal';
@@ -60,31 +59,30 @@ export default function MemberListPage() {
         title="Thành viên"
         subtitle={loading ? 'Đang tải…' : `${users.length} tài khoản`}
         actions={
-          <button className="btn btn-primary" type="button" onClick={() => setShowCreate(true)}>
-            <IconUserPlus size={17} className="me-1" /> Thêm thành viên
-          </button>
+          <button className="btn btn-primary" type="button" onClick={() => setShowCreate(true)}>Thêm thành viên</button>
         }
       />
-      <div className="page-body">
+      <div className="py-3">
         <div className="container-xl">
-          <div className="d-flex flex-wrap align-items-center gap-3 mb-4">
-            <div className="pill-tabs me-auto">
-              <button type="button" className={`pill-tab ${role === 'all' ? 'active' : ''}`} onClick={() => setRole('all')}>Tất cả</button>
-              {Object.entries(ROLE_LABELS).map(([k, v]) => (
-                <button key={k} type="button" className={`pill-tab ${role === k ? 'active' : ''}`} onClick={() => setRole(k)}>{v.label}</button>
-              ))}
+          <div className="row g-3 align-items-end mb-3">
+            <div className="col-12 col-md-4">
+              <label className="form-label" htmlFor="member-role">Vai trò</label>
+              <select id="member-role" className="form-select" value={role} onChange={(event) => setRole(event.target.value)}>
+                <option value="all">Tất cả</option>
+                {Object.entries(ROLE_LABELS).map(([key, value]) => <option key={key} value={key}>{value.label}</option>)}
+              </select>
             </div>
-            <label className="input-pill mb-0" style={{ width: 260, padding: '0.45rem 1rem' }}>
-              <IconSearch size={16} className="text-secondary" />
-              <input placeholder="Tên, email, MSSV…" value={keyword} onChange={(e) => setKeyword(e.target.value)} />
-            </label>
+            <div className="col-12 col-md-8">
+              <label className="form-label" htmlFor="member-search">Tìm thành viên</label>
+              <input id="member-search" className="form-control" placeholder="Tên, email, MSSV…" value={keyword} onChange={(e) => setKeyword(e.target.value)} />
+            </div>
           </div>
 
-          {error && <div className="form-error mb-3">{error}</div>}
+          {error && <div className="alert alert-danger" role="alert">{error}</div>}
 
           <div className="card">
             <div className="table-responsive">
-              <table className="table table-vcenter card-table">
+              <table className="table table-striped table-hover mb-0">
                 <thead>
                   <tr><th>Thành viên</th><th>Mã số</th><th>Điện thoại</th><th>Vai trò</th><th>Trạng thái</th><th className="w-1" /></tr>
                 </thead>
@@ -93,7 +91,6 @@ export default function MemberListPage() {
                     <tr key={u._id}>
                       <td>
                         <div className="d-flex align-items-center gap-3">
-                          <span className="avatar">{u.name.charAt(0)}</span>
                           <div className="lh-sm">
                             <div className="fw-bold">{u.name}</div>
                             <div className="small text-secondary">{u.email}</div>
@@ -108,12 +105,8 @@ export default function MemberListPage() {
                         {/* Không tự đổi vai trò / tự khóa chính mình */}
                         {u._id !== currentUser._id && (
                           <div className="d-flex">
-                            <button className="btn btn-ghost btn-icon" type="button" title="Đổi vai trò" onClick={() => setRoleUser(u)}>
-                              <IconUserCog size={17} />
-                            </button>
-                            <button className="btn btn-ghost btn-icon" type="button" title={u.status === 'locked' ? 'Mở khóa' : 'Khóa'} onClick={() => handleToggleLock(u)}>
-                              {u.status === 'locked' ? <IconLockOpen size={17} /> : <IconLock size={17} />}
-                            </button>
+                            <button className="btn btn-sm btn-outline-secondary me-1" type="button" onClick={() => setRoleUser(u)}>Đổi vai trò</button>
+                            <button className="btn btn-sm btn-outline-secondary" type="button" onClick={() => handleToggleLock(u)}>{u.status === 'locked' ? 'Mở khóa' : 'Khóa'}</button>
                           </div>
                         )}
                       </td>

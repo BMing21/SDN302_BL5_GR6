@@ -91,7 +91,7 @@ export default function CategoryPage() {
         title="Danh mục sách"
         subtitle={`${categories.length} danh mục`}
       />
-      <div className="page-body">
+      <div className="py-3">
         <div className="container-xl">
           {actionError && (
             <div className="alert alert-danger mb-4" role="alert">
@@ -120,7 +120,7 @@ export default function CategoryPage() {
                     </div>
 
                     <div className="mb-3">
-                      <label className="form-label required">Tên danh mục</label>
+                      <label className="form-label">Tên danh mục</label>
                       <input
                         className="form-control"
                         placeholder="Ví dụ: Công nghệ thông tin"

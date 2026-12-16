@@ -1,6 +1,5 @@
 // Người phụ trách: Người 1 (Thành viên & thẻ thư viện)
 import { useEffect, useState } from 'react';
-import { IconPlus, IconLock, IconLockOpen, IconRefresh, IconSearch } from '@tabler/icons-react';
 import PageHeader from '../../components/common/PageHeader';
 import StatusBadge from '../../components/common/StatusBadge';
 import MemberCard from '../../components/common/MemberCard';
@@ -75,28 +74,25 @@ export default function CardListPage() {
         title="Thẻ thư viện"
         subtitle={loading ? 'Đang tải…' : `${cards.length} thẻ`}
         actions={
-          <button className="btn btn-primary" type="button" onClick={() => setOpenForm(true)}>
-            <IconPlus size={17} className="me-1" /> Cấp thẻ mới
-          </button>
+          <button className="btn btn-primary" type="button" onClick={() => setOpenForm(true)}>Cấp thẻ mới</button>
         }
       />
-      <div className="page-body">
+      <div className="py-3">
         <div className="container-xl">
-          <div className="d-flex flex-wrap align-items-center gap-3 mb-4">
-            <div className="pill-tabs me-auto">
-              {TABS.map((t) => (
-                <button key={t.key} type="button" className={`pill-tab ${status === t.key ? 'active' : ''}`} onClick={() => setStatus(t.key)}>
-                  {t.label}
-                </button>
-              ))}
+          <div className="row g-3 align-items-end mb-3">
+            <div className="col-12 col-md-4">
+              <label className="form-label" htmlFor="card-status">Trạng thái</label>
+              <select id="card-status" className="form-select" value={status} onChange={(event) => setStatus(event.target.value)}>
+                {TABS.map((tab) => <option key={tab.key} value={tab.key}>{tab.label}</option>)}
+              </select>
             </div>
-            <label className="input-pill mb-0" style={{ width: 260, padding: '0.45rem 1rem' }}>
-              <IconSearch size={16} className="text-secondary" />
-              <input placeholder="Mã thẻ, tên, MSSV…" value={keyword} onChange={(e) => setKeyword(e.target.value)} />
-            </label>
+            <div className="col-12 col-md-8">
+              <label className="form-label" htmlFor="card-search">Tìm thẻ</label>
+              <input id="card-search" className="form-control" placeholder="Mã thẻ, tên, MSSV…" value={keyword} onChange={(e) => setKeyword(e.target.value)} />
+            </div>
           </div>
 
-          {error && <div className="form-error mb-3">{error}</div>}
+          {error && <div className="alert alert-danger" role="alert">{error}</div>}
 
           <div className="row g-4">
             {/* Thẻ đang chọn + thao tác */}
@@ -109,22 +105,16 @@ export default function CardListPage() {
                     <span className="small text-secondary">Cấp ngày {formatDate(selected.issueDate)}</span>
                   </div>
                   <div className="d-flex gap-2 mt-3">
-                    <button className="btn btn-outline flex-fill" type="button" onClick={handleRenew} disabled={selected.status === 'locked'}>
-                      <IconRefresh size={16} className="me-1" /> Gia hạn 1 năm
-                    </button>
+                    <button className="btn btn-outline-secondary flex-fill" type="button" onClick={handleRenew} disabled={selected.status === 'locked'}>Gia hạn 1 năm</button>
                     {selected.status === 'locked' ? (
-                      <button className="btn btn-outline flex-fill" type="button" onClick={handleToggleLock}>
-                        <IconLockOpen size={16} className="me-1" /> Mở khóa
-                      </button>
+                      <button className="btn btn-outline-secondary flex-fill" type="button" onClick={handleToggleLock}>Mở khóa</button>
                     ) : (
-                      <button className="btn btn-outline-danger flex-fill" type="button" onClick={handleToggleLock}>
-                        <IconLock size={16} className="me-1" /> Khóa thẻ
-                      </button>
+                      <button className="btn btn-outline-danger flex-fill" type="button" onClick={handleToggleLock}>Khóa thẻ</button>
                     )}
                   </div>
                 </>
               ) : (
-                !loading && <div className="stat text-secondary">Chưa có thẻ nào.</div>
+                !loading && <div className="alert alert-secondary">Chưa có thẻ nào.</div>
               )}
             </div>
 
@@ -132,11 +122,11 @@ export default function CardListPage() {
             <div className="col-lg-8">
               <div className="card">
                 <div className="table-responsive">
-                  <table className="table table-vcenter card-table">
+                  <table className="table table-striped table-hover mb-0">
                     <thead><tr><th>Mã thẻ</th><th>Chủ thẻ</th><th>Ngày cấp</th><th>Hết hạn</th><th>Trạng thái</th></tr></thead>
                     <tbody>
                       {cards.map((c) => (
-                        <tr key={c._id} className={`row-click ${selected?._id === c._id ? 'is-selected' : ''}`} onClick={() => setSelectedId(c._id)}>
+                        <tr key={c._id} className={selected?._id === c._id ? 'table-active' : ''} onClick={() => setSelectedId(c._id)}>
                           <td className="fw-bold">{c.cardCode}</td>
                           <td>
                             {c.userId?.name || '(đã xóa)'}

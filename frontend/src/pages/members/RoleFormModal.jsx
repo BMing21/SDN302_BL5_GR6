@@ -2,7 +2,6 @@
 // Admin đổi vai trò. Thông tin cá nhân chỉ hiển thị – admin không được sửa (bảo vệ dữ liệu người dùng)
 import { useState } from 'react';
 import Modal from '../../components/common/Modal';
-import Select from '../../components/common/Select';
 import userApi from '../../api/userApi';
 import { ROLE_LABELS } from '../../constants/sampleData';
 
@@ -40,7 +39,7 @@ export default function RoleFormModal({ user, onClose, onSaved }) {
       width={480}
       footer={
         <>
-          <button type="button" className="btn btn-ghost" onClick={onClose}>Hủy</button>
+          <button type="button" className="btn btn-secondary" onClick={onClose}>Hủy</button>
           <button type="submit" form="role-form" className="btn btn-primary" disabled={loading || role === user.role}>
             {loading ? 'Đang lưu…' : 'Lưu vai trò'}
           </button>
@@ -48,13 +47,10 @@ export default function RoleFormModal({ user, onClose, onSaved }) {
       }
     >
       <form id="role-form" onSubmit={handleSubmit} noValidate>
-        {error && <div className="form-error mb-3">{error}</div>}
+        {error && <div className="alert alert-danger" role="alert">{error}</div>}
 
         {/* Thông tin cá nhân: chỉ xem */}
-        <div className="d-flex align-items-center gap-3 mb-3">
-          <span className="avatar">{user.name.charAt(0)}</span>
-          <div className="fw-bold fs-3">{user.name}</div>
-        </div>
+        <h2 className="h5 mb-3">{user.name}</h2>
         <div className="row g-2 mb-4">
           {info.map(([label, value]) => (
             <div key={label} className="col-12 d-flex justify-content-between small">
@@ -65,12 +61,10 @@ export default function RoleFormModal({ user, onClose, onSaved }) {
         </div>
 
         <label className="form-label">Vai trò</label>
-        <Select
-          value={role}
-          onChange={setRole}
-          options={Object.entries(ROLE_LABELS).map(([k, v]) => ({ value: k, label: v.label }))}
-        />
-        <div className="form-hint mt-3">Admin chỉ đổi vai trò và khóa tài khoản. Thông tin cá nhân do người dùng tự cập nhật.</div>
+        <select className="form-select" value={role} onChange={(event) => setRole(event.target.value)}>
+          {Object.entries(ROLE_LABELS).map(([key, value]) => <option key={key} value={key}>{value.label}</option>)}
+        </select>
+        <div className="form-text">Admin chỉ đổi vai trò và khóa tài khoản. Thông tin cá nhân do người dùng tự cập nhật.</div>
       </form>
     </Modal>
   );

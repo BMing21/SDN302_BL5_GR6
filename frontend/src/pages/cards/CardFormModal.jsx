@@ -1,7 +1,6 @@
 // Người phụ trách: Người 1 (Thành viên & thẻ thư viện)
 import { useEffect, useState } from 'react';
 import Modal from '../../components/common/Modal';
-import Select from '../../components/common/Select';
 import userApi from '../../api/userApi';
 import cardApi from '../../api/cardApi';
 
@@ -13,6 +12,7 @@ function CardForm({ onClose, onSaved }) {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    setLoading(true);
     Promise.all([userApi.getAll({ role: 'member' }), cardApi.getAll()])
       .then(([members, cards]) => {
         const hasCard = new Set(cards.map((c) => c.userId?._id));
@@ -20,7 +20,8 @@ function CardForm({ onClose, onSaved }) {
         setReaders(list);
         setUserId(list[0]?._id || '');
       })
-      .catch((err) => setError(err.message));
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
   }, []);
 
   const handleSubmit = async (e) => {
@@ -60,7 +61,7 @@ function CardForm({ onClose, onSaved }) {
       width={480}
       footer={
         <>
-          <button type="button" className="btn btn-ghost" onClick={onClose}>Hủy</button>
+          <button type="button" className="btn btn-secondary" onClick={onClose}>Hủy</button>
           <button type="submit" form="card-form" className="btn btn-primary" disabled={loading || readers.length === 0}>
             {loading ? 'Đang cấp…' : 'Cấp thẻ'}
           </button>
@@ -68,18 +69,18 @@ function CardForm({ onClose, onSaved }) {
       }
     >
       <form id="card-form" onSubmit={handleSubmit} noValidate>
-        {error && <div className="form-error mb-3">{error}</div>}
+        {error && <div className="alert alert-danger" role="alert">{error}</div>}
         <div className="row g-3">
           <div className="col-12">
             <label className="form-label">Độc giả</label>
-            {readers.length > 0 ? (
-              <Select
-                value={userId}
-                onChange={setUserId}
-                options={readers.map((u) => ({ value: u._id, label: `${u.name} · ${u.studentId || u.email}` }))}
-              />
+            {loading ? (
+              <div className="form-text">Đang tải danh sách độc giả…</div>
+            ) : readers.length > 0 ? (
+              <select className="form-select" value={userId} onChange={(event) => setUserId(event.target.value)}>
+                {readers.map((user) => <option key={user._id} value={user._id}>{user.name} · {user.studentId || user.email}</option>)}
+              </select>
             ) : (
-              <div className="text-secondary">Tất cả độc giả đều đã có thẻ.</div>
+              <div className="alert alert-secondary mb-0">Tất cả độc giả đều đã có thẻ.</div>
             )}
           </div>
           <div className="col-md-6">
@@ -91,7 +92,7 @@ function CardForm({ onClose, onSaved }) {
             <input className="form-control" value={nextYear.toLocaleDateString('vi-VN')} disabled />
           </div>
         </div>
-        <div className="form-hint mt-3">Mã thẻ được tạo tự động. Mỗi độc giả chỉ có một thẻ.</div>
+        <div className="form-text">Mã thẻ được tạo tự động. Mỗi độc giả chỉ có một thẻ.</div>
       </form>
     </Modal>
   );
