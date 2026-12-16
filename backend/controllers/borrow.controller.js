@@ -431,6 +431,129 @@ exports.rejectRequest = async (req, res, next) => {
     }
 };
 
+// Thủ thư tạo phiếu mượn trực tiếp cho độc giả
+exports.borrowBook = async (req, res, next) => {
+    try {
+        const { userId, bookId } = req.body;
+        const currentDate = today();
+
+        // 1. Kiểm tra userId và bookId
+        if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
+            return res.status(400).json({
+                error: 'User ID không hợp lệ',
+            });
+        }
+
+        if (!bookId || !mongoose.Types.ObjectId.isValid(bookId)) {
+            return res.status(400).json({
+                error: 'Book ID không hợp lệ',
+            });
+        }
+
+        // 2. Tìm độc giả và sách
+        const [user, book] = await Promise.all([
+            User.findById(userId).lean(),
+            Book.findById(bookId).lean(),
+        ]);
+
+        if (!user || user.role !== 'member') {
+            return res.status(404).json({
+                error: 'Không tìm thấy độc giả hợp lệ',
+            });
+        }
+
+        if (!book) {
+            return res.status(404).json({
+                error: 'Không tìm thấy sách',
+            });
+        }
+
+        // 3. Kiểm tra điều kiện mượn sách và phiếu đang hoạt động trùng sách
+        const [block, existingBorrow] = await Promise.all([
+            getBorrowingBlock(userId, null, currentDate),
+            Borrow.findOne({
+                userId,
+                bookId,
+                status: { $in: ACTIVE_BORROW_STATUSES },
+            }).lean(),
+        ]);
+
+        if (block) {
+            return res.status(400).json({
+                error: block,
+            });
+        }
+
+        if (existingBorrow) {
+            return res.status(409).json({
+                error: 'Độc giả đã có yêu cầu hoặc đang mượn cuốn sách này',
+            });
+        }
+
+        // 4. Xác định ngày mượn và ngày phải trả
+        const borrowDate = currentDate;
+        const dueDate = addDays(borrowDate, BORROW_DAYS);
+
+        // 5. Trừ số lượng sách trước khi tạo phiếu
+        const updatedBook = await Book.findOneAndUpdate(
+            {
+                _id: bookId,
+                availableCopies: { $gte: 1 },
+            },
+            {
+                $inc: {
+                    availableCopies: -1,
+                },
+            },
+            {
+                new: true,
+            }
+        );
+
+        if (!updatedBook) {
+            return res.status(400).json({
+                error: 'Sách đã hết, không thể cho mượn',
+            });
+        }
+
+        // 6. Tạo phiếu mượn trực tiếp
+        let borrow;
+
+        try {
+            borrow = await Borrow.create({
+                userId,
+                userName: user.name,
+                bookId,
+                bookTitle: book.title,
+                requestDate: borrowDate,
+                borrowDate,
+                dueDate,
+                returnDate: null,
+                status: 'borrowed',
+                fine: 0,
+                finePaid: false,
+                renewalCount: 0,
+            });
+        } catch (error) {
+            // 7. Nếu tạo phiếu thất bại thì hoàn lại số lượng sách
+            await Book.updateOne(
+                { _id: bookId },
+                { $inc: { availableCopies: 1 } }
+            );
+
+            throw error;
+        }
+
+        // 8. Trả kết quả
+        return res.status(201).json({
+            message: 'Cho độc giả mượn sách thành công',
+            data: toBorrowResponse(borrow, currentDate),
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
 exports.today = today;
 exports.isValidDate = isValidDate;
 exports.daysBetween = daysBetween;

@@ -5,11 +5,20 @@ const {
     cancelRequest,
     approveRequest,
     rejectRequest,
+    borrowBook,
 } = require('../controllers/borrow.controller');
 const { authenticate, authorize } = require('../middlewares/auth.middleware');
 
 const asyncHandler = (fn) => (req, res, next) =>
     Promise.resolve(fn(req, res, next)).catch(next);
+
+// [POST] /api/borrows
+router.post(
+    '/',
+    authenticate,
+    authorize('librarian', 'admin'),
+    asyncHandler(borrowBook)
+);
 
 // [POST] /api/borrows/request
 router.post(
