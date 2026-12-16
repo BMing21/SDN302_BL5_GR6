@@ -22,6 +22,7 @@ const reviewSchema = new Schema({
         required: [true, 'Vui lòng chọn số sao đánh giá'],
         min: [1, 'Đánh giá tối thiểu 1 sao'],
         max: [5, 'Đánh giá tối đa 5 sao'],
+        validate: [Number.isInteger, 'Đánh giá phải là số nguyên từ 1 đến 5 sao'],
     },
     comment: {
         type: String,
