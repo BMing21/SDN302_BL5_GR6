@@ -1,7 +1,9 @@
-// Người phụ trách: Người 2
+// Người phụ trách: Người 3 (Danh mục sách)
 const mongoose = require('mongoose');
 const Category = require('../models/category.model');
 const Book = require('../models/book.model');
+
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // [GET] /api/categories - Lấy danh sách danh mục kèm số lượng sách
 exports.getCategories = async (req, resp, next) => {
@@ -36,7 +38,9 @@ exports.createCategory = async (req, resp, next) => {
         }
 
         const trimmedName = name.trim();
-        const existing = await Category.findOne({ name: { $regex: `^${trimmedName}$`, $options: 'i' } });
+        const existing = await Category.findOne({
+            name: { $regex: `^${escapeRegex(trimmedName)}$`, $options: 'i' },
+        });
         if (existing) {
             return resp.status(400).json({ error: `Danh mục "${trimmedName}" đã tồn tại` });
         }
@@ -71,31 +75,35 @@ exports.updateCategory = async (req, resp, next) => {
         }
 
         const oldName = category.name;
-        if (name && name.trim() !== '') {
-            const trimmedName = name.trim();
+        if (name !== undefined) {
+            const trimmedName = String(name).trim();
+            if (!trimmedName) {
+                return resp.status(400).json({ error: 'Tên danh mục không được để trống' });
+            }
+
             // Nếu đổi tên, kiểm tra tên mới có bị trùng không
             if (trimmedName.toLowerCase() !== oldName.toLowerCase()) {
                 const duplicate = await Category.findOne({
                     _id: { $ne: id },
-                    name: { $regex: `^${trimmedName}$`, $options: 'i' },
+                    name: { $regex: `^${escapeRegex(trimmedName)}$`, $options: 'i' },
                 });
                 if (duplicate) {
                     return resp.status(400).json({ error: `Danh mục "${trimmedName}" đã tồn tại` });
                 }
             }
             category.name = trimmedName;
-
-            // Đồng bộ tên danh mục mới sang các cuốn sách cũ
-            if (trimmedName !== oldName) {
-                await Book.updateMany({ category: oldName }, { category: trimmedName });
-            }
         }
 
         if (description !== undefined) {
-            category.description = description.trim();
+            category.description = String(description).trim();
         }
 
         await category.save();
+
+        // Đồng bộ tên danh mục mới sang các cuốn sách cũ sau khi lưu danh mục thành công
+        if (category.name !== oldName) {
+            await Book.updateMany({ category: oldName }, { category: category.name });
+        }
 
         const bookCount = await Book.countDocuments({ category: category.name });
         return resp.status(200).json({
