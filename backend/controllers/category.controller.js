@@ -5,22 +5,31 @@ const Book = require('../models/book.model');
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-// [GET] /api/categories - Lấy danh sách danh mục kèm số lượng sách
+// [GET] /api/categories?search=... - Lấy danh sách danh mục kèm số lượng sách
 exports.getCategories = async (req, resp, next) => {
     try {
-        const categories = await Category.find().sort({ name: 1 });
+        const search = req.query.search?.trim();
+        const filter = search
+            ? {
+                  $or: [
+                      { name: { $regex: escapeRegex(search), $options: 'i' } },
+                      { description: { $regex: escapeRegex(search), $options: 'i' } },
+                  ],
+              }
+            : {};
 
-        // Đếm số lượng đầu sách thuộc từng danh mục
-        const categoriesWithCount = await Promise.all(
-            categories.map(async (cat) => {
-                const bookCount = await Book.countDocuments({ category: cat.name });
-                const catObj = cat.toObject();
-                return {
-                    ...catObj,
-                    bookCount,
-                };
-            })
-        );
+        const [categories, counts] = await Promise.all([
+            Category.find(filter).sort({ name: 1 }),
+            Book.aggregate([
+                { $group: { _id: '$category', count: { $sum: 1 } } },
+            ]),
+        ]);
+
+        const countMap = new Map(counts.map((item) => [item._id, item.count]));
+        const categoriesWithCount = categories.map((cat) => ({
+            ...cat.toObject(),
+            bookCount: countMap.get(cat.name) || 0,
+        }));
 
         return resp.status(200).json(categoriesWithCount);
     } catch (error) {
