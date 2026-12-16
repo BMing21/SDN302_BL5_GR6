@@ -26,9 +26,9 @@ export default function DashboardPage() {
         subtitle="Tổng quan tình hình hoạt động thư viện."
         actions={<Link to="/reports" className="btn btn-primary">Xem báo cáo</Link>}
       />
-      <div className="page-body">
+      <div className="py-3">
         <div className="container-xl">
-          {error && <div className="form-error mb-3">{error}</div>}
+          {error && <div className="alert alert-danger" role="alert">{error}</div>}
           <div className="row g-3">
             <div className="col-6 col-lg-3"><StatCard label="Đầu sách" value={report?.books.titles ?? '—'} highlight /></div>
             <div className="col-6 col-lg-3"><StatCard label="Cuốn trên kệ" value={report?.books.availableCopies ?? '—'} hint={report ? `trên tổng ${report.books.totalCopies} cuốn` : ''} /></div>
@@ -39,7 +39,7 @@ export default function DashboardPage() {
           <div className="row g-4 mt-1">
             <div className="col-lg-5">
               <div className="card h-100">
-                <div className="card-header"><h3 className="card-title">Mượn nhiều nhất</h3></div>
+                <div className="card-header"><h2 className="h5 mb-0">Mượn nhiều nhất</h2></div>
                 <div className="card-body py-2">
                   {(report?.topBooks || []).map((book, index) => (
                     <Link key={book.bookId} to={`/books/${book.bookId}`} className="d-flex align-items-center gap-3 py-2 text-reset text-decoration-none">
@@ -59,11 +59,11 @@ export default function DashboardPage() {
             <div className="col-lg-7">
               <div className="card h-100">
                 <div className="card-header">
-                  <h3 className="card-title">Phiếu quá hạn</h3>
+                  <h2 className="h5 mb-0">Phiếu quá hạn</h2>
                   <Link to="/reports" className="ms-auto small fw-bold">Xem báo cáo →</Link>
                 </div>
                 <div className="table-responsive">
-                  <table className="table table-vcenter card-table">
+                  <table className="table table-striped table-hover mb-0">
                     <thead><tr><th>Bạn đọc</th><th>Sách</th><th>Hạn trả</th><th>Quá hạn</th><th>Trạng thái</th></tr></thead>
                     <tbody>
                       {(report?.topOverdue || []).map((borrow) => (

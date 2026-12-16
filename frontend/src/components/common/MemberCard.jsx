@@ -1,3 +1,4 @@
+import StatusBadge from './StatusBadge';
 import { CARD_STATUS } from '../../constants/sampleData';
 
 // Thẻ thư viện (trang Thẻ thư viện, Sách của tôi, landing page)
@@ -7,24 +8,21 @@ export default function MemberCard({ card }) {
   const studentId = card.userId?.studentId ?? card.studentId;
   const expiry = new Date(card.expiryDate).toLocaleDateString('vi-VN');
   const status = card.currentStatus ?? card.status ?? 'active';
-  const inactive = status !== 'active';
 
   return (
-    <div className={`member-card ${inactive ? 'is-inactive' : ''}`}>
-      <div className="d-flex justify-content-between align-items-start">
-        <span className="brand">fu.library</span>
-        <span className="small fw-bold">{card.cardCode}</span>
+    <div className="card rounded-0">
+      <div className="card-header d-flex justify-content-between">
+        <span>FU Library</span>
+        <span className="fw-bold">{card.cardCode}</span>
       </div>
-      <div className="d-flex align-items-end gap-2">
-        <div className="chip" />
-        <span className="card-type">Thẻ bạn đọc</span>
-      </div>
-      {/* Thẻ bị khóa / hết hạn: hiện nhãn lớn đè lên thẻ */}
-      {inactive && <span className="member-card-stamp">{CARD_STATUS[status]?.label}</span>}
-      <div className="name">{name}</div>
-      <div className="meta">
-        <span>{studentId || '—'}</span>
-        <span>HSD {expiry}</span>
+      <div className="card-body">
+        <p className="text-muted mb-2">Thẻ bạn đọc</p>
+        <h2 className="h5">{name}</h2>
+        <dl className="row mb-0">
+          <dt className="col-5">Mã số</dt><dd className="col-7">{studentId || '—'}</dd>
+          <dt className="col-5">Hết hạn</dt><dd className="col-7">{expiry}</dd>
+        </dl>
+        <div className="mt-3"><StatusBadge value={status} map={CARD_STATUS} /></div>
       </div>
     </div>
   );

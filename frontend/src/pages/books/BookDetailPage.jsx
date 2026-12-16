@@ -78,7 +78,7 @@ export default function BookDetailPage() {
 
   if (!book) {
     return (
-      <div className="page-body">
+      <div className="py-3">
         <div className="container-xl pt-4">
           <Link to="/books" className="btn btn-outline-secondary mb-4">Kho sách</Link>
           {loading ? <div className="text-muted">Đang tải thông tin sách…</div> : <div className="alert alert-danger">{error || 'Không tìm thấy sách.'}</div>}
@@ -97,7 +97,7 @@ export default function BookDetailPage() {
   ];
 
   return (
-    <div className="page-body">
+    <div className="py-3">
       <div className="container-xl pt-4">
         <Link to="/books" className="btn btn-outline-secondary mb-4">Kho sách</Link>
 

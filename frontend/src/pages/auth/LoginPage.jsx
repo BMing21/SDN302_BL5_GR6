@@ -43,11 +43,11 @@ export default function LoginPage() {
 
   return (
     <>
-      <h1 className="mb-2">Chào mừng trở lại.</h1>
-      <p className="text-secondary mb-5">Đăng nhập để mượn sách và theo dõi hạn trả.</p>
+      <h1 className="h3 mb-2">Đăng nhập</h1>
+      <p className="text-muted mb-4">Đăng nhập để mượn sách và theo dõi hạn trả.</p>
 
       <form onSubmit={handleSubmit} noValidate>
-        {error && <div className="form-error mb-3">{error}</div>}
+        {error && <div className="alert alert-danger" role="alert">{error}</div>}
 
         <div className="mb-3">
           <label className="form-label" htmlFor="email">Email</label>
@@ -64,11 +64,11 @@ export default function LoginPage() {
         </button>
       </form>
 
-      <div className="mt-4">
-        <div className="small text-secondary mb-2">Tài khoản mẫu (mật khẩu: password123)</div>
+        <div className="mt-4">
+        <div className="small text-muted mb-2">Tài khoản mẫu (mật khẩu: password123)</div>
         <div className="d-flex flex-wrap gap-2">
           {DEMO_ACCOUNTS.map((acc) => (
-            <button key={acc.email} type="button" className="btn btn-sm btn-outline"
+            <button key={acc.email} type="button" className="btn btn-sm btn-outline-secondary"
               onClick={() => setForm({ email: acc.email, password: 'password123' })}>
               {acc.label}
             </button>
@@ -76,7 +76,7 @@ export default function LoginPage() {
         </div>
       </div>
 
-      <p className="text-secondary text-center mt-4 mb-0">
+      <p className="text-muted text-center mt-4 mb-0">
         Chưa có tài khoản? <Link to="/register" className="fw-bold">Đăng ký</Link>
       </p>
     </>

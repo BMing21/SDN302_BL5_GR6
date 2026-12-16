@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { IconClockPlus } from '@tabler/icons-react';
 import PageHeader from '../../components/common/PageHeader';
 import StatCard from '../../components/common/StatCard';
 import BookCover from '../../components/common/BookCover';
@@ -77,21 +76,22 @@ export default function ReaderHomePage() {
         subtitle={`Bạn đang mượn ${loans.length}/5 cuốn${lateCount ? ` · ${lateCount} cuốn quá hạn` : ''}`}
         actions={<Link to="/books" className="btn btn-primary">Tìm sách mới</Link>}
       />
-      <div className="page-body">
+      <div className="py-3">
         <div className="container-xl">
-          {error && <div className="form-error mb-3">{error}</div>}
+          {error && <div className="alert alert-danger" role="alert">{error}</div>}
           <div className="row g-4">
             <div className="col-lg-4 d-flex flex-column gap-3">
               {card ? (
                 <>
                   <MemberCard card={card} />
-                  {card.currentStatus === 'locked' && <div className="form-error">Thẻ của bạn đang bị khóa nên tạm thời không mượn được sách. Vui lòng liên hệ quầy thủ thư.</div>}
-                  {card.currentStatus === 'expired' && <div className="form-error">Thẻ đã hết hạn. Mang thẻ sinh viên đến quầy thủ thư để gia hạn.</div>}
+                  {card.currentStatus === 'locked' && <div className="alert alert-danger">Thẻ đang bị khóa. Vui lòng liên hệ quầy thủ thư.</div>}
+                  {card.currentStatus === 'expired' && <div className="alert alert-warning">Thẻ đã hết hạn. Mang thẻ sinh viên đến quầy thủ thư để gia hạn.</div>}
                 </>
               ) : (
-                <div className="stat">
-                  <div className="fw-bold fs-3 mb-1">Bạn chưa có thẻ thư viện</div>
-                  <div className="text-secondary">Mang thẻ sinh viên đến quầy thủ thư để được cấp thẻ và bắt đầu mượn sách.</div>
+                <div className="card"><div className="card-body">
+                  <h2 className="h5">Bạn chưa có thẻ thư viện</h2>
+                  <p className="text-muted mb-0">Mang thẻ sinh viên đến quầy thủ thư để được cấp thẻ và bắt đầu mượn sách.</p>
+                </div>
                 </div>
               )}
               <div className="row g-3">
@@ -105,13 +105,13 @@ export default function ReaderHomePage() {
                 </div>
               </div>
               {unpaidFine > 0 && (
-                <div className="fine-box">
+                <div className="alert alert-warning">
                   <div className="fw-bold mb-1">Bạn còn nợ phạt {money(unpaidFine)}</div>
                   <div className="small">Vui lòng nộp tiền mặt tại quầy thủ thư. Chưa nộp thì chưa thể mượn sách mới.</div>
                 </div>
               )}
               {currentFine > 0 && (
-                <div className="fine-box">
+                <div className="alert alert-danger">
                   <div className="fw-bold mb-1">Có sách quá hạn – phạt đang tính {money(currentFine)}</div>
                   <div className="small">Mỗi ngày trễ thêm {money(FINE_PER_DAY)}. Trả sách sớm để dừng tính phạt, tiền phạt nộp tại quầy khi trả.</div>
                 </div>
@@ -119,7 +119,7 @@ export default function ReaderHomePage() {
             </div>
 
             <div className="col-lg-8">
-              <h3 className="mb-3">Đang mượn</h3>
+              <h2 className="h4 mb-3">Đang mượn</h2>
               <div className="d-flex flex-column gap-3">
                 {loans.map((borrow) => {
                   const late = lateDays(borrow);
@@ -128,58 +128,58 @@ export default function ReaderHomePage() {
                   const used = Math.min(100, (elapsedDays / 14) * 100);
                   const book = { title: borrow.bookTitle, author: '', color: '#d8ff5c' };
                   return (
-                    <div key={borrow._id} className={`loan ${late ? 'is-late' : ''}`}>
+                    <div key={borrow._id} className={`card mb-0 ${late ? 'border-danger' : ''}`}>
+                      <div className="card-body d-flex flex-column flex-md-row align-items-start gap-3">
                       <BookCover book={book} flat />
-                      <div className="flex-fill">
-                        <div className="fw-bold fs-3">{borrow.bookTitle}</div>
-                        <div className="progress mb-2"><div className="progress-bar" style={{ width: `${used}%`, background: late ? 'var(--coral)' : undefined }} /></div>
-                        <div className="small text-secondary">Mượn {borrow.borrowDate} · Hạn trả {borrow.dueDate}</div>
+                      <div className="flex-fill w-100">
+                        <h3 className="h5">{borrow.bookTitle}</h3>
+                        <div className="progress mb-2" role="progressbar" aria-valuenow={used} aria-valuemin="0" aria-valuemax="100"><div className={`progress-bar ${late ? 'bg-danger' : ''}`} style={{ width: `${used}%` }} /></div>
+                        <div className="small text-muted">Mượn {borrow.borrowDate} · Hạn trả {borrow.dueDate}</div>
                       </div>
-                      <div className="text-end d-flex flex-column justify-content-between align-items-end">
+                      <div className="text-md-end d-flex flex-row flex-md-column justify-content-between align-items-center align-items-md-end gap-2">
                         <div>
-                          <div className="loan-days">{late ? late : left}</div>
-                          <div className="small text-secondary">{late ? 'ngày quá hạn' : 'ngày còn lại'}</div>
+                          <div className={`h4 mb-0 ${late ? 'text-danger' : ''}`}>{late ? late : left}</div>
+                          <div className="small text-muted">{late ? 'ngày quá hạn' : 'ngày còn lại'}</div>
                         </div>
                         {late ? (
-                          <span className="pill pill-coral">Phạt {money(borrow.fine || late * FINE_PER_DAY)}</span>
+                          <span className="badge bg-danger">Phạt {money(borrow.fine || late * FINE_PER_DAY)}</span>
                         ) : borrow.renewalCount >= 1 ? (
-                          <span className="small text-secondary">Đã gia hạn</span>
+                          <span className="small text-muted">Đã gia hạn</span>
                         ) : (
-                          <button className="btn btn-sm btn-outline" type="button" disabled={renewing === borrow._id} onClick={() => handleExtend(borrow)}>
-                            <IconClockPlus size={16} className="me-1" /> {renewing === borrow._id ? 'Đang gia hạn…' : 'Gia hạn 7 ngày'}
-                          </button>
+                          <button className="btn btn-sm btn-outline-secondary" type="button" disabled={renewing === borrow._id} onClick={() => handleExtend(borrow)}>{renewing === borrow._id ? 'Đang gia hạn…' : 'Gia hạn 7 ngày'}</button>
                         )}
+                      </div>
                       </div>
                     </div>
                   );
                 })}
-                {loans.length === 0 && <div className="text-secondary py-4">Bạn chưa có sách đang mượn.</div>}
+                {loans.length === 0 && <div className="text-muted py-4">Bạn chưa có sách đang mượn.</div>}
               </div>
 
-              <h3 className="mt-5 mb-3">Đã trả</h3>
+              <h2 className="h4 mt-5 mb-3">Đã trả</h2>
               <div className="card">
                 <div className="table-responsive">
-                  <table className="table table-vcenter card-table">
+                  <table className="table table-striped table-hover mb-0">
                     <thead><tr><th>Sách</th><th>Ngày mượn</th><th>Ngày trả</th><th>Tiền phạt</th><th className="w-1" /></tr></thead>
                     <tbody>
                       {history.map((borrow) => (
                         <tr key={borrow._id}>
                           <td className="fw-bold">{borrow.bookTitle}</td>
-                          <td className="text-secondary">{borrow.borrowDate}</td>
-                          <td className="text-secondary">{borrow.returnDate}</td>
+                          <td>{borrow.borrowDate}</td>
+                          <td>{borrow.returnDate}</td>
                           <td>
                             {borrow.fine > 0 ? (
-                              <div className="fine-cell">
+                              <div className="d-flex flex-column align-items-start">
                                 <span className="fw-bold">{money(borrow.fine)}</span>
                                 <StatusBadge value={borrow.finePaid ? 'paid' : 'unpaid'} map={FINE_STATUS} />
-                                {!borrow.finePaid && <span className="small text-secondary">Vui lòng nộp tại quầy thủ thư</span>}
+                                {!borrow.finePaid && <span className="small text-muted">Vui lòng nộp tại quầy thủ thư</span>}
                               </div>
-                            ) : <span className="text-secondary">—</span>}
+                            ) : <span className="text-muted">—</span>}
                           </td>
-                          <td><Link to={`/books/${borrow.bookId}`} className="btn btn-sm btn-ghost">Viết đánh giá</Link></td>
+                          <td><Link to={`/books/${borrow.bookId}`} className="btn btn-sm btn-outline-primary">Viết đánh giá</Link></td>
                         </tr>
                       ))}
-                      {history.length === 0 && <tr><td colSpan={5} className="text-center text-secondary py-5">Chưa có lịch sử trả sách.</td></tr>}
+                      {history.length === 0 && <tr><td colSpan={5} className="text-center text-muted py-5">Chưa có lịch sử trả sách.</td></tr>}
                     </tbody>
                   </table>
                 </div>
@@ -189,21 +189,21 @@ export default function ReaderHomePage() {
                   <h3 className="mt-5 mb-3">Yêu cầu mượn</h3>
                   <div className="card">
                     <div className="table-responsive">
-                      <table className="table table-vcenter card-table">
+                      <table className="table table-striped table-hover mb-0">
                         <thead><tr><th>Sách</th><th>Ngày yêu cầu</th><th>Trạng thái</th><th>Lý do</th><th className="w-1" /></tr></thead>
                         <tbody>{requests.map((borrow) => (
                           <tr key={borrow._id}>
                             <td className="fw-bold">{borrow.bookTitle}</td>
-                            <td className="text-secondary">{borrow.requestDate || borrow.createdAt?.slice(0, 10) || '—'}</td>
+                            <td>{borrow.requestDate || borrow.createdAt?.slice(0, 10) || '—'}</td>
                             <td><StatusBadge value={borrow.status} map={BORROW_STATUS} /></td>
-                            <td className="text-secondary">{borrow.rejectReason || '—'}</td>
+                            <td>{borrow.rejectReason || '—'}</td>
                             <td>{borrow.status === 'pending' && (
-                              <button className="btn btn-sm btn-outline" type="button" disabled={cancelling === borrow._id} onClick={() => handleCancelRequest(borrow)}>
+                              <button className="btn btn-sm btn-outline-secondary" type="button" disabled={cancelling === borrow._id} onClick={() => handleCancelRequest(borrow)}>
                                 {cancelling === borrow._id ? 'Đang hủy…' : 'Hủy yêu cầu'}
                               </button>
                             )}</td>
                           </tr>
-                        ))}{requests.length === 0 && <tr><td colSpan={5} className="text-center text-secondary py-4">Chưa có yêu cầu mượn nào.</td></tr>}</tbody>
+                        ))}{requests.length === 0 && <tr><td colSpan={5} className="text-center text-muted py-4">Chưa có yêu cầu mượn nào.</td></tr>}</tbody>
                       </table>
                     </div>
                   </div>

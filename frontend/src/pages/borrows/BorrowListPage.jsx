@@ -141,7 +141,7 @@ export default function BorrowListPage() {
           </>
         )}
       />
-      <div className="page-body">
+      <div className="py-3">
         <div className="container-xl">
           {error && <div className="alert alert-danger" role="alert">{error}</div>}
           {pendingCount > 0 && (

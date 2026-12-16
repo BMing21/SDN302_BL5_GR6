@@ -101,7 +101,7 @@ export default function BookListPage() {
           )
         }
       />
-      <div className="page-body">
+      <div className="py-3">
         <div className="container-xl">
           <div className="row g-3 align-items-end mb-4">
             <div className="col-12 col-md-4">

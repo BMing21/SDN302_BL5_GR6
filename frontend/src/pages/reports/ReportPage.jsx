@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { IconDownload } from '@tabler/icons-react';
 import PageHeader from '../../components/common/PageHeader';
 import StatCard from '../../components/common/StatCard';
 import StatusBadge from '../../components/common/StatusBadge';
@@ -22,7 +21,7 @@ function Table({ columns, rows, emptyText }) {
   return (
     <div className="card">
       <div className="table-responsive">
-        <table className="table table-vcenter card-table">
+        <table className="table table-striped table-hover mb-0">
           <thead><tr>{columns.map((column) => <th key={column.key}>{column.label}</th>)}</tr></thead>
           <tbody>
             {rows.map((row, index) => (
@@ -152,23 +151,25 @@ export default function ReportPage() {
       <PageHeader
         title="Báo cáo"
         subtitle={reports ? `Dữ liệu đến ${reports.dashboard.today}` : 'Thống kê hoạt động thư viện'}
-        actions={<button className="btn btn-outline" type="button" onClick={exportCsv} disabled={!currentRows.length}><IconDownload size={17} className="me-1" /> Xuất CSV</button>}
+        actions={<button className="btn btn-outline-secondary" type="button" onClick={exportCsv} disabled={!currentRows.length}>Xuất CSV</button>}
       />
-      <div className="page-body">
+      <div className="py-3">
         <div className="container-xl">
-          <div className="d-flex flex-wrap align-items-end gap-3 mb-4">
-            <div className="pill-tabs me-auto">
+          <div className="d-flex flex-column flex-lg-row align-items-lg-end gap-3 mb-3">
+            <ul className="nav nav-tabs me-lg-auto">
               {TABS.map((item) => (
-                <button key={item.key} type="button" className={`pill-tab ${tab === item.key ? 'active' : ''}`} onClick={() => setTab(item.key)}>{item.label}</button>
+                <li className="nav-item" key={item.key}>
+                  <button type="button" className={`nav-link ${tab === item.key ? 'active' : ''}`} onClick={() => setTab(item.key)}>{item.label}</button>
+                </li>
               ))}
-            </div>
+            </ul>
             <div><label className="form-label">Từ ngày</label><input type="date" className="form-control" value={from} onChange={(event) => setFrom(event.target.value)} /></div>
             <div><label className="form-label">Đến ngày</label><input type="date" className="form-control" value={to} onChange={(event) => setTo(event.target.value)} /></div>
-            <button className="btn btn-primary" type="button" onClick={applyFilters}>Lọc</button>
+            <button className="btn btn-primary" type="button" onClick={applyFilters}>Áp dụng</button>
           </div>
 
-          {error && <div className="form-error mb-3">{error}</div>}
-          {loading && <div className="text-secondary mb-3">Đang tải báo cáo…</div>}
+          {error && <div className="alert alert-danger" role="alert">{error}</div>}
+          {loading && <div className="alert alert-info" role="status">Đang tải báo cáo…</div>}
           {reports && (
             <>
               <div className="row g-3 mb-4">
@@ -181,9 +182,9 @@ export default function ReportPage() {
               <Table columns={columns} rows={currentRows} emptyText="Không có dữ liệu trong báo cáo này." />
               {tab === 'borrows' && reports.borrows.timeline.length > 0 && (
                 <div className="card mt-4">
-                  <div className="card-header"><h3 className="card-title">Diễn biến mượn / trả</h3></div>
+                  <div className="card-header"><h2 className="h5 mb-0">Diễn biến mượn / trả</h2></div>
                   <div className="table-responsive">
-                    <table className="table table-vcenter card-table">
+                    <table className="table table-striped table-hover mb-0">
                       <thead><tr><th>Ngày</th><th>Lượt mượn</th><th>Lượt trả</th></tr></thead>
                       <tbody>{reports.borrows.timeline.map((item) => <tr key={item.period}><td>{item.period}</td><td>{item.borrowed}</td><td>{item.returned}</td></tr>)}</tbody>
                     </table>

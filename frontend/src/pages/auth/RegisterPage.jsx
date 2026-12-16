@@ -41,11 +41,11 @@ export default function RegisterPage() {
 
   return (
     <>
-      <h1 className="mb-2">Tạo tài khoản độc giả.</h1>
-      <p className="text-secondary mb-5">Miễn phí cho sinh viên. Mất chưa tới một phút.</p>
+      <h1 className="h3 mb-2">Tạo tài khoản độc giả</h1>
+      <p className="text-muted mb-4">Đăng ký để sử dụng thư viện.</p>
 
       <form onSubmit={handleSubmit} noValidate>
-        {error && <div className="form-error mb-3">{error}</div>}
+        {error && <div className="alert alert-danger" role="alert">{error}</div>}
 
         <div className="mb-3">
           <label className="form-label" htmlFor="name">Họ và tên</label>
@@ -79,7 +79,7 @@ export default function RegisterPage() {
         </button>
       </form>
 
-      <p className="text-secondary text-center mt-4 mb-0">
+      <p className="text-muted text-center mt-4 mb-0">
         Đã có tài khoản? <Link to="/login" className="fw-bold">Đăng nhập</Link>
       </p>
     </>
