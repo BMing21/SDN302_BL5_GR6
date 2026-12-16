@@ -1,6 +1,8 @@
+
+const express = require("express");
+const router = express.Router();
+
 const {
-    getBorrows,
-    getMyBorrows,
     requestBorrow,
     cancelRequest,
     approveRequest,
@@ -9,21 +11,70 @@ const {
     returnBook,
     extendBorrow,
     payFine,
-} = require('../controllers/borrow.controller');
-const { verifyToken, authorize } = require('../middlewares/auth.middleware');
+} = require("../controllers/borrow.controller");
+const {
+    authenticate,
+    authorize,
+} = require("../middlewares/auth.middleware");
 
-const router = require('express').Router();
+const asyncHandler = (fn) => (req, res, next) =>
+    Promise.resolve(fn(req, res, next)).catch(next);
 
-router.use(verifyToken);
-router.get('/my', authorize('member'), getMyBorrows);
-router.get('/', authorize('librarian'), getBorrows);
-router.post('/request', authorize('member'), requestBorrow);
-router.post('/', authorize('librarian'), borrowBook);
-router.patch('/:id/approve', authorize('librarian'), approveRequest);
-router.patch('/:id/reject', authorize('librarian'), rejectRequest);
-router.delete('/:id', authorize('member'), cancelRequest);
-router.put('/:id/return', authorize('librarian'), returnBook);
-router.patch('/:id/extend', authorize('member'), extendBorrow);
-router.patch('/:id/pay-fine', authorize('librarian'), payFine);
+router.post(
+    "/",
+    authenticate,
+    authorize("librarian", "admin"),
+    asyncHandler(borrowBook)
+);
+
+router.post(
+    "/request",
+    authenticate,
+    authorize("member"),
+    asyncHandler(requestBorrow)
+);
+
+router.patch(
+    "/:id/approve",
+    authenticate,
+    authorize("librarian", "admin"),
+    asyncHandler(approveRequest)
+);
+
+router.patch(
+    "/:id/reject",
+    authenticate,
+    authorize("librarian", "admin"),
+    asyncHandler(rejectRequest)
+);
+
+router.delete(
+    "/:id",
+    authenticate,
+    authorize("member"),
+    asyncHandler(cancelRequest)
+);
+
+router.put(
+    "/:id/return",
+    authenticate,
+    authorize("librarian", "admin"),
+    asyncHandler(returnBook)
+);
+
+router.patch(
+    "/:id/extend",
+    authenticate,
+    authorize("member"),
+    asyncHandler(extendBorrow)
+);
+
+router.patch(
+    "/:id/pay-fine",
+    authenticate,
+    authorize("librarian", "admin"),
+    asyncHandler(payFine)
+);
+
 
 module.exports = router;

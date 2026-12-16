@@ -32,7 +32,8 @@ const borrowApi = {
     return axiosClient.put(`/borrows/${borrowId}/return`);
   },
 
-  payFine: (borrowId) => axiosClient.patch(`/borrows/${borrowId}/pay-fine`),
+  payFine: (borrowId, data) =>
+    axiosClient.patch(`/borrows/${borrowId}/pay-fine`, data),
 };
 
 export default borrowApi;
