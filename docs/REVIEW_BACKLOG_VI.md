@@ -9,6 +9,47 @@
 - Với mục chính sách, chốt quy tắc nghiệp vụ trước khi triển khai.
 - Sau khi sửa lỗi luồng, bổ sung kiểm thử hồi quy cho các trường hợp nêu trong tiêu chí hoàn tất.
 
+## Actor và quyền hiện tại
+
+| Actor | Chức năng hiện có |
+|---|---|
+| Khách (guest) | Xem landing page, đăng ký/đăng nhập; API sách, danh mục và đánh giá cho phép đọc công khai. Các trang kho sách trong giao diện vẫn yêu cầu đăng nhập. |
+| Độc giả (member) | Xem/tìm sách; gửi hoặc hủy yêu cầu mượn; xem phiếu của mình, gia hạn theo điều kiện; xem thẻ của mình, sửa hồ sơ; viết/sửa đánh giá sau khi đã mượn và xóa đánh giá của chính mình. |
+| Thủ thư (librarian) | Thêm/sửa/xóa sách và danh mục; quản lý thẻ; xem danh sách độc giả; lập phiếu, duyệt/từ chối yêu cầu, nhận trả sách và ghi nhận thu phạt; xóa đánh giá khi cần kiểm duyệt. |
+| Quản trị viên (admin) | Xem danh sách/chi tiết tài khoản, tạo tài khoản, đổi vai trò và khóa/mở tài khoản. Backend hiện cũng cho admin tạo phiếu, duyệt/từ chối, nhận trả và ghi nhận thu phạt, nhưng giao diện chưa có trang nghiệp vụ tương ứng. |
+| Quản lý (manager) | Xem kho sách và dashboard/báo cáo sách, độc giả, mượn-trả, quá hạn; không có quyền sửa nghiệp vụ thư viện. |
+
+**Lưu ý kiểm soát:** quyền API và quyền giao diện không hoàn toàn đồng nhất ở các thao tác mượn/trả của admin. Các quyền ghi dữ liệu phải tiếp tục được kiểm tra ở backend, không chỉ dựa vào việc ẩn menu.
+
+## Bổ sung dữ liệu sách
+
+Đợt này bổ sung 20 đầu sách vào dữ liệu seed, thuộc các nhóm công nghệ, kỹ năng, tài chính, phát triển cá nhân, tâm lý, lịch sử, khoa học và văn học/truyện:
+
+1. `9780735619678` — Code Complete
+2. `9780201835953` — The Mythical Man-Month
+3. `9780134757599` — Refactoring
+4. `9781593279509` — Eloquent JavaScript
+5. `9780262046305` — Introduction to Algorithms
+6. `9780134685991` — Effective Java
+7. `9780857197689` — The Psychology of Money
+8. `9781455586691` — Deep Work
+9. `9780374533557` — Thinking, Fast and Slow
+10. `9780062316097` — Sapiens: A Brief History of Humankind
+11. `9780156012195` — The Little Prince
+12. `9780061120084` — To Kill a Mockingbird
+13. `9780451524935` — 1984
+14. `9780547928227` — The Hobbit
+15. `9781594631931` — The Kite Runner
+16. `9780735211292` — Atomic Habits
+17. `9781473695986` — Brief Answers to the Big Questions
+18. `9780375704024` — Norwegian Wood
+19. `9780596517748` — JavaScript: The Good Parts
+20. `9780596009762` — SQL Cookbook
+
+Ảnh bìa được lưu theo URL trong trường `coverImageUrl` và dùng ảnh Open Library; không tải ảnh vào repository. Form quản lý sách cho phép thủ thư cập nhật URL. Seed chỉ điền URL nếu sách chưa có ảnh, không ghi đè URL ảnh đã được chỉnh thủ công. Điểm sách được tính từ đánh giá trong ứng dụng; sách chưa có đánh giá sẽ không bị gán điểm mẫu. Dữ liệu seed là bổ sung cho 6 đầu sách mẫu đang có.
+
+Để chỉ nạp sách và danh mục, chạy `node scripts/seed.js --books-only` trong thư mục `backend`; chế độ này chỉ ghi collection sách/danh mục và không cần `SEED_PASSWORD`. Seed đầy đủ các tài khoản/dữ liệu mẫu bằng `node scripts/seed.js` vẫn yêu cầu cấu hình `SEED_PASSWORD`.
+
 ## 1. Lỗi logic và vận hành đã ghi nhận
 
 ### FLOW-01 — Dashboard thủ thư hiển thị dữ liệu mẫu
@@ -86,11 +127,10 @@
 ### FLOW-09 — Sách chưa có đánh giá có thể hiển thị 5 sao
 
 - **Mức độ:** Trung bình — thông tin hiển thị gây hiểu nhầm.
-- **Trạng thái:** Chưa sửa.
+- **Trạng thái:** Đã sửa trong code; chạy seed để đồng bộ lại điểm của các sách mẫu đã tồn tại.
 - **Hiện trạng:** Model đặt mặc định rating là 5; trang chi tiết cũng dùng giá trị 5 khi rating rỗng. Khi xóa đánh giá cuối cùng, backend cũng đặt rating về 5.
-- **Tham khảo:** [book.model.js](../backend/models/book.model.js#L30), [BookDetailPage.jsx](../frontend/src/pages/books/BookDetailPage.jsx#L114), [review.controller.js](../backend/controllers/review.controller.js#L133).
-- **Hướng xử lý:** Biểu diễn sách chưa có đánh giá riêng; chỉ hiển thị trung bình khi có review và kèm số lượt đánh giá.
-- **Hoàn tất khi:** Sách không có review hiện “Chưa có đánh giá”; điểm trung bình được tính từ review còn tồn tại.
+- **Tham khảo:** [book.model.js](../backend/models/book.model.js#L31), [BookDetailPage.jsx](../frontend/src/pages/books/BookDetailPage.jsx#L115), [review.controller.js](../backend/controllers/review.controller.js#L8).
+- **Hoàn tất khi:** Sách không có review hiện “Chưa có đánh giá”; điểm trung bình được tính từ review còn tồn tại. Seed tính lại điểm của các sách mẫu dựa trên review hiện có.
 
 ### FLOW-10 — Giờ mở cửa “hôm nay” đang cố định
 

@@ -112,7 +112,9 @@ export default function BookDetailPage() {
             <span className="badge bg-secondary mb-2">{book.category}</span>
             <h1 className="h2 mb-2">{book.title}</h1>
             <div className="text-muted mb-3">
-              {book.author} · <span className="text-warning">★ {book.rating || 5}</span>
+              {book.author} · {book.rating
+                ? <span className="text-warning">★ {book.rating}</span>
+                : <span className="text-muted">Chưa có đánh giá</span>}
             </div>
             <p className="text-muted">
               {book.description || 'Chưa có phần giới thiệu cho cuốn sách này.'}

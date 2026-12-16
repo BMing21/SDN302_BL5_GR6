@@ -142,7 +142,7 @@ export default function BookListPage() {
                       <div className="small text-muted text-truncate">{b.author}</div>
                     </div>
                     <div className="catalog-card-meta">
-                      <span>{b.rating ? <>★ {b.rating} <small>đánh giá</small></> : 'Tuyển chọn cho bạn'}</span>
+                      <span>{b.rating ? <>★ {b.rating} <small>đánh giá</small></> : 'Chưa có đánh giá'}</span>
                       <Link to={`/books/${b._id}`} className="catalog-detail-link">Chi tiết <span aria-hidden="true">→</span></Link>
                     </div>
                   </div>

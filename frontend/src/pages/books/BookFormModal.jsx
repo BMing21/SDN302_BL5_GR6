@@ -16,6 +16,7 @@ export default function BookFormModal({ open, onClose, book, onSuccess }) {
     totalCopies: 1,
     availableCopies: 1,
     isbn: '',
+    coverImageUrl: '',
     description: '',
   });
   const [loading, setLoading] = useState(false);
@@ -52,6 +53,7 @@ export default function BookFormModal({ open, onClose, book, onSuccess }) {
         totalCopies: book.totalCopies ?? 1,
         availableCopies: book.availableCopies ?? book.totalCopies ?? 1,
         isbn: book.isbn || '',
+        coverImageUrl: book.coverImageUrl || '',
         description: book.description || '',
       });
     } else {
@@ -65,6 +67,7 @@ export default function BookFormModal({ open, onClose, book, onSuccess }) {
         totalCopies: 1,
         availableCopies: 1,
         isbn: '',
+        coverImageUrl: '',
         description: '',
       });
     }
@@ -93,6 +96,20 @@ export default function BookFormModal({ open, onClose, book, onSuccess }) {
       return;
     }
 
+    const coverImageUrl = form.coverImageUrl.trim();
+    if (coverImageUrl) {
+      try {
+        const coverUrl = new URL(coverImageUrl);
+        if (!['http:', 'https:'].includes(coverUrl.protocol)) {
+          setError('Đường dẫn ảnh bìa phải bắt đầu bằng http:// hoặc https://.');
+          return;
+        }
+      } catch {
+        setError('Vui lòng nhập đường dẫn ảnh bìa hợp lệ.');
+        return;
+      }
+    }
+
     const total = Number(form.totalCopies) || 0;
     const available = Number(form.availableCopies) || 0;
     if (available > total) {
@@ -114,6 +131,7 @@ export default function BookFormModal({ open, onClose, book, onSuccess }) {
       totalCopies: total,
       availableCopies: available,
       isbn: form.isbn?.trim() || undefined,
+      coverImageUrl: coverImageUrl || undefined,
       description: form.description?.trim() || '',
     };
 
@@ -249,6 +267,16 @@ export default function BookFormModal({ open, onClose, book, onSuccess }) {
               value={form.isbn}
               onChange={(e) => handleChange('isbn', e.target.value)}
               placeholder="978-0132350884"
+            />
+          </div>
+          <div className="col-12">
+            <label className="form-label">Đường dẫn ảnh bìa</label>
+            <input
+              type="url"
+              className="form-control"
+              value={form.coverImageUrl}
+              onChange={(e) => handleChange('coverImageUrl', e.target.value)}
+              placeholder="https://example.com/book-cover.jpg"
             />
           </div>
           <div className="col-12">

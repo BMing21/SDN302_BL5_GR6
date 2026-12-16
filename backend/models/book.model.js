@@ -19,6 +19,7 @@ const bookSchema = new Schema({
         sparse: true,
         trim: true,
     },
+    coverImageUrl: { type: String, trim: true },
     category: {
         type: String,
         default: 'Chung',
@@ -29,7 +30,7 @@ const bookSchema = new Schema({
     pages: { type: Number },
     rating: {
         type: Number,
-        default: 5,
+        default: null,
         min: 1,
         max: 5,
     },

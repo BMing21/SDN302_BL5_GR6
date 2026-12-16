@@ -9,7 +9,7 @@ const recalculateBookRating = async (bookId) => {
     const reviews = await Review.find({ bookId });
     const avgRating = reviews.length > 0
         ? Number((reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1))
-        : 5;
+        : null;
     await Book.findByIdAndUpdate(bookId, { rating: avgRating });
     return avgRating;
 };

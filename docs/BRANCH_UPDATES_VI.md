@@ -20,7 +20,7 @@
 ## Cấu hình và tránh dữ liệu nhạy cảm hard-code
 
 - Quy tắc mượn (tiền phạt/ngày, số phiếu tối đa, thời hạn mượn, số ngày gia hạn) có thể cấu hình qua `FINE_PER_DAY`, `MAX_ACTIVE_BORROWS`, `BORROW_DAYS`, `RENEWAL_DAYS` ở backend và biến `VITE_*` tương ứng ở frontend. Cần đặt các giá trị frontend/backend đồng nhất. Giá trị mặc định để giữ tương thích nằm trong các file `.env.example`.
-- Tài khoản seed dùng `SEED_PASSWORD` do người chạy tự đặt; seed từ chối chạy nếu biến này thiếu hoặc ngắn hơn 6 ký tự. Không còn mật khẩu mẫu mặc định hoặc nút điền sẵn thông tin đăng nhập trên trang login.
+- Seed đầy đủ tài khoản mẫu yêu cầu `SEED_PASSWORD` do người chạy tự đặt (ít nhất 6 ký tự); không có mật khẩu mẫu mặc định hoặc nút điền sẵn thông tin đăng nhập. Dùng `node scripts/seed.js --books-only` để chỉ nạp sách và danh mục mà không cần mật khẩu seed.
 - Tạo tài khoản thành viên yêu cầu mật khẩu ban đầu tối thiểu 6 ký tự.
 - Dữ liệu sách/tài khoản trong seed và `sampleData.js` vẫn là dữ liệu minh họa, không phải thông tin đăng nhập production.
 
