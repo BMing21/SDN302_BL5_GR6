@@ -4,7 +4,7 @@ import { IconSun, IconMoon } from '@tabler/icons-react';
 
 const KEY = 'fu-theme';
 
-const getTheme = () => document.documentElement.getAttribute('data-bs-theme') || 'dark';
+const getTheme = () => document.documentElement.getAttribute('data-bs-theme') || 'light';
 
 export default function ThemeToggle() {
   const [theme, setTheme] = useState(getTheme);

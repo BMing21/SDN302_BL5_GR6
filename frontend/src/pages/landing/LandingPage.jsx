@@ -1,27 +1,41 @@
-// Người phụ trách: Người 2 (Kho sách)
 import { useEffect, useState } from 'react';
-import { LIBRARY_POLICY } from '../../constants/libraryPolicy';
 import { Link } from 'react-router-dom';
+import { LIBRARY_POLICY } from '../../constants/libraryPolicy';
+import {
+  IconArrowRight,
+  IconArrowUpRight,
+  IconBook2,
+  IconCheck,
+  IconClock,
+  IconSearch,
+  IconSparkles,
+} from '@tabler/icons-react';
+import BookCover from '../../components/common/BookCover';
 import { useAuth } from '../../context/AuthContext';
 import { BOOKS } from '../../constants/sampleData';
 import bookApi from '../../api/bookApi';
 
-const STATS = [
-  ['1.200+', 'đầu sách'],
-  ['850', 'bạn đọc'],
-  [`${LIBRARY_POLICY.borrowDays} ngày`, 'thời hạn mượn'],
-  ['0đ', 'phí làm thẻ sinh viên'],
+const BOOK_COLORS = ['#dce8c8', '#e9c987', '#c7d9de', '#e9b9a2', '#d2c4dd', '#c8ded2'];
+const LIBRARY_FACTS = [
+  { value: `${LIBRARY_POLICY.borrowDays} ngày`, label: 'thời hạn mượn' },
+  { value: `${LIBRARY_POLICY.maxActiveBorrows} cuốn`, label: 'mỗi bạn đọc' },
+  { value: '0đ', label: 'phí làm thẻ sinh viên' },
+  { value: '7:30 – 21:00', label: 'giờ mở cửa ngày thường' },
+];
+const BORROW_STEPS = [
+  { number: '01', title: 'Tìm cuốn sách', text: 'Tìm theo tên sách, tác giả hoặc chủ đề bạn đang quan tâm.' },
+  { number: '02', title: 'Gửi yêu cầu mượn', text: 'Đăng nhập và gửi yêu cầu chỉ với vài thao tác đơn giản.' },
+  { number: '03', title: 'Nhận sách tại quầy', text: 'Thủ thư duyệt yêu cầu, bạn đến thư viện nhận sách.' },
 ];
 
-const STEPS = [
-  'Đăng ký bằng email sinh viên để tạo tài khoản.',
-  'Tìm sách trong kho và gửi yêu cầu mượn.',
-  'Đến quầy nhận sách sau khi thủ thư duyệt.',
-];
+const bookPath = (book) => (
+  /^[\da-f]{24}$/i.test(book._id || '') ? `/books/${book._id}` : '/books'
+);
 
 export default function LandingPage() {
   const { user } = useAuth();
-  const [books, setBooks] = useState(BOOKS);
+  const [books, setBooks] = useState(BOOKS.slice(0, 6));
+  const [catalogError, setCatalogError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -31,108 +45,183 @@ export default function LandingPage() {
         const list = Array.isArray(data?.books) ? data.books : Array.isArray(data) ? data : [];
         if (list.length > 0) setBooks(list.slice(0, 6));
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active) setCatalogError('Đang hiển thị danh sách tham khảo. Mở kho sách để xem dữ liệu mới nhất.');
+      });
     return () => { active = false; };
   }, []);
 
   return (
-    <>
-      <nav className="navbar navbar-expand-lg navbar-light bg-light border-bottom">
-        <div className="container">
-          <Link className="navbar-brand" to="/">FU Library</Link>
-          <button className="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#landing-menu" aria-controls="landing-menu" aria-expanded="false" aria-label="Mở menu">
-            <span className="navbar-toggler-icon" />
-          </button>
-          <div className="collapse navbar-collapse" id="landing-menu">
-            <div className="navbar-nav me-auto">
-              <a className="nav-link" href="#books">Kho sách</a>
-              <a className="nav-link" href="#how-to-borrow">Cách mượn</a>
-            </div>
-            <div className="d-flex gap-2 py-2 py-lg-0">
-              {user ? (
-                <Link to="/dashboard" className="btn btn-primary">Vào thư viện</Link>
-              ) : (
-                <>
-                  <Link to="/login" className="btn btn-outline-secondary">Đăng nhập</Link>
-                  <Link to="/register" className="btn btn-primary">Đăng ký</Link>
-                </>
-              )}
-            </div>
+    <div className="public-site">
+      <header className="site-nav">
+        <div className="site-wrap site-nav-inner">
+          <Link className="site-brand" to="/">
+            <span className="site-brand-mark"><IconBook2 size={22} stroke={1.8} /></span>
+            <span>FU Library</span>
+          </Link>
+          <nav className="site-nav-links" aria-label="Điều hướng trang chủ">
+            <a href="#catalog">Khám phá sách</a>
+            <a href="#borrow-steps">Cách mượn</a>
+            <a href="#library-hours">Giờ mở cửa</a>
+          </nav>
+          <div className="site-nav-actions">
+            {user ? (
+              <Link to="/dashboard" className="btn btn-primary">
+                Vào thư viện <IconArrowUpRight size={17} />
+              </Link>
+            ) : (
+              <>
+                <Link to="/login" className="site-login-link">Đăng nhập</Link>
+                <Link to="/register" className="btn btn-primary">Tạo tài khoản <IconArrowRight size={16} /></Link>
+              </>
+            )}
           </div>
         </div>
-      </nav>
+      </header>
 
       <main>
-        <section className="container py-5">
-          <div className="row align-items-center g-4">
-            <div className="col-lg-8">
-              <h1 className="display-5">Thư viện FU Library</h1>
-              <p className="lead">Tra cứu sách, gửi yêu cầu mượn và theo dõi hạn trả trực tuyến.</p>
-              <Link to="/books" className="btn btn-primary">Xem kho sách</Link>
-            </div>
-            <div className="col-lg-4">
-              <div className="card">
-                <div className="card-body">
-                  <h2 className="h5">Giờ mở cửa</h2>
-                  <p className="mb-1">Thứ Hai – Thứ Sáu: 7:30 – 21:00</p>
-                  <p className="mb-0">Thứ Bảy – Chủ Nhật: 8:00 – 17:00</p>
-                </div>
+        <section className="site-hero">
+          <div className="site-wrap site-hero-grid">
+            <div className="site-hero-copy">
+              <span className="site-eyebrow"><span className="site-eyebrow-dot" /> Thư viện Đại học FPT</span>
+              <h1>Chạm vào tri thức,<br />mở ra <em>chân trời mới.</em></h1>
+              <p className="site-hero-description">
+                Tìm cuốn sách tiếp theo, gửi yêu cầu mượn và theo dõi hạn trả — tất cả gọn gàng trong một không gian.
+              </p>
+              <div className="site-hero-actions">
+                <Link to="/books" className="btn btn-primary btn-lg">
+                  <IconSearch size={19} /> Khám phá kho sách
+                </Link>
+                <a href="#borrow-steps" className="site-secondary-action">Cách mượn sách <IconArrowRight size={17} /></a>
               </div>
+              <div className="site-hero-promise">
+                <span className="promise-icon"><IconCheck size={16} /></span>
+                Miễn phí cho sinh viên · Mượn đến {LIBRARY_POLICY.maxActiveBorrows} cuốn cùng lúc
+              </div>
+            </div>
+
+            <div className="site-hero-art" aria-label="Một vài cuốn sách nổi bật">
+              <div className="hero-art-sun" />
+              <div className="hero-art-ring hero-art-ring-one" />
+              <div className="hero-art-ring hero-art-ring-two" />
+              <div className="hero-cover hero-cover-back">
+                <BookCover book={{ ...BOOKS[2], color: BOOK_COLORS[2], ink: '#183b3d' }} />
+              </div>
+              <div className="hero-cover hero-cover-middle">
+                <BookCover book={{ ...BOOKS[1], color: BOOK_COLORS[1], ink: '#413522' }} />
+              </div>
+              <div className="hero-cover hero-cover-front">
+                <BookCover book={{ ...BOOKS[0], color: BOOK_COLORS[0], ink: '#263d2d' }} />
+              </div>
+              <div className="hero-float-card hero-float-hours" id="library-hours">
+                <span className="hero-float-icon"><IconClock size={18} /></span>
+                <span><strong>Mở cửa hôm nay</strong><small>7:30 – 21:00</small></span>
+              </div>
+              <div className="hero-float-card hero-float-discover">
+                <span className="hero-float-icon"><IconSparkles size={18} /></span>
+                <span><strong>Ý tưởng mới</strong><small>Bắt đầu từ một trang sách</small></span>
+              </div>
+              <span className="hero-art-caption">Một góc nhỏ cho những ý tưởng lớn.</span>
             </div>
           </div>
         </section>
 
-        <section className="container pb-4" aria-label="Thông tin thư viện">
-          <div className="row g-3">
-            {STATS.map(([value, label]) => (
-              <div key={label} className="col-6 col-lg-3">
-                <div className="card h-100"><div className="card-body">
-                  <div className="h4 mb-1">{value}</div>
-                  <div className="text-muted">{label}</div>
-                </div></div>
-              </div>
-            ))}
-          </div>
+        <section className="site-wrap site-facts" aria-label="Thông tin thư viện">
+          {LIBRARY_FACTS.map(({ value, label }) => (
+            <div className="site-fact" key={label}>
+              <strong>{value}</strong>
+              <span>{label}</span>
+            </div>
+          ))}
         </section>
 
-        <section id="books" className="container py-5">
-          <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-            <div>
-              <h2 className="h3 mb-1">Một số sách trong thư viện</h2>
-              <p className="text-muted mb-0">Chọn một cuốn để xem thông tin và tình trạng còn sách.</p>
+        <section className="site-section site-catalog" id="catalog">
+          <div className="site-wrap">
+            <div className="site-section-heading">
+              <div>
+                <span className="site-section-kicker">GÓC KHÁM PHÁ</span>
+                <h2>Có thể bạn sẽ thích</h2>
+                <p>Một vài lựa chọn hay để bắt đầu hành trình đọc của bạn.</p>
+              </div>
+              <Link to="/books" className="site-text-link">Xem toàn bộ kho sách <IconArrowRight size={17} /></Link>
             </div>
-            <Link to="/books">Xem tất cả sách</Link>
-          </div>
-          <div className="row g-3">
-            {books.slice(0, 6).map((book) => (
-              <div className="col-12 col-sm-6 col-lg-4" key={book._id}>
-                <div className="card h-100">
-                  <div className="card-body">
-                    <h3 className="h5">{book.title}</h3>
-                    <p className="text-muted">{book.author}</p>
-                    <p>{book.category}</p>
-                    <Link to={`/books/${book._id}`} className="btn btn-outline-primary">Xem sách</Link>
+            {catalogError && <p className="site-catalog-note" role="status">{catalogError}</p>}
+            <div className="site-book-grid">
+              {books.slice(0, 6).map((book, index) => (
+                <article className="site-book-card" key={book._id || book.isbn || book.title}>
+                  <Link to={bookPath(book)} className="site-book-visual" aria-label={`Xem ${book.title}`}>
+                    <span className="site-book-category">{book.category?.name || book.category || 'Sách hay'}</span>
+                    <div className="site-book-cover">
+                      <BookCover book={{ ...book, color: BOOK_COLORS[index % BOOK_COLORS.length], ink: '#20362b' }} flat />
+                    </div>
+                    <span className={`site-stock ${book.availableCopies > 0 ? 'is-available' : 'is-unavailable'}`}>
+                      <span />{book.availableCopies > 0 ? 'Còn sách' : 'Đang được mượn'}
+                    </span>
+                  </Link>
+                  <div className="site-book-info">
+                    <h3><Link to={bookPath(book)}>{book.title}</Link></h3>
+                    <p>{book.author}</p>
+                    {book.rating ? <span className="site-rating">★ <b>{book.rating}</b><span> / 5</span></span> : <span className="site-rating site-rating-muted">Được bạn đọc yêu thích</span>}
                   </div>
-                </div>
-              </div>
-            ))}
+                </article>
+              ))}
+            </div>
+            <div className="site-catalog-mobile-link">
+              <Link to="/books" className="btn btn-outline-primary">Xem toàn bộ kho sách <IconArrowRight size={17} /></Link>
+            </div>
           </div>
         </section>
 
-        <section id="how-to-borrow" className="container pb-5">
-          <h2 className="h3">Cách mượn sách</h2>
-          <ol className="list-group list-group-numbered">
-            {STEPS.map((step) => <li className="list-group-item" key={step}>{step}</li>)}
-          </ol>
+        <section className="site-section site-steps-section" id="borrow-steps">
+          <div className="site-wrap">
+            <div className="site-section-heading site-steps-heading">
+              <div>
+                <span className="site-section-kicker">THẬT ĐƠN GIẢN</span>
+                <h2>Mượn sách chỉ ba bước</h2>
+                <p>Từ lúc tìm thấy sách đến khi cầm sách trên tay.</p>
+              </div>
+              <div className="site-steps-mark"><IconBook2 size={34} stroke={1.4} /></div>
+            </div>
+            <div className="site-step-grid">
+              {BORROW_STEPS.map((step) => (
+                <article className="site-step" key={step.number}>
+                  <span className="site-step-number">{step.number}</span>
+                  <h3>{step.title}</h3>
+                  <p>{step.text}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="site-wrap site-cta">
+          <div className="site-cta-copy">
+            <span className="site-section-kicker">BẮT ĐẦU HÔM NAY</span>
+            <h2>Cuốn sách tiếp theo<br />đang chờ bạn.</h2>
+            <p>Tạo tài khoản miễn phí và khám phá kho sách của FU Library.</p>
+            <Link to={user ? '/books' : '/register'} className="btn btn-cta">
+              {user ? 'Mở kho sách' : 'Tạo tài khoản miễn phí'} <IconArrowRight size={18} />
+            </Link>
+          </div>
+          <div className="site-cta-art" aria-hidden="true">
+            <div className="cta-book cta-book-one"><BookCover book={{ ...BOOKS[4], color: '#e9c987', ink: '#413522' }} /></div>
+            <div className="cta-book cta-book-two"><BookCover book={{ ...BOOKS[0], color: '#dce8c8', ink: '#263d2d' }} /></div>
+            <span className="cta-sparkle cta-sparkle-one">✳</span>
+            <span className="cta-sparkle cta-sparkle-two">✦</span>
+          </div>
         </section>
       </main>
 
-      <footer className="border-top py-3">
-        <div className="container d-flex flex-wrap justify-content-between gap-2">
-          <span>FU Library</span>
-          <span className="text-muted">Thư viện Đại học FPT</span>
+      <footer className="site-footer">
+        <div className="site-wrap site-footer-inner">
+          <Link className="site-brand" to="/">
+            <span className="site-brand-mark"><IconBook2 size={20} /></span>
+            <span>FU Library</span>
+          </Link>
+          <span>Thư viện Đại học FPT · Đọc để mở rộng thế giới.</span>
+          <div className="site-footer-hours"><IconClock size={16} /> T2–T6: 7:30–21:00 <span>·</span> T7–CN: 8:00–17:00</div>
         </div>
       </footer>
-    </>
+    </div>
   );
 }

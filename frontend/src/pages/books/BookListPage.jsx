@@ -2,11 +2,14 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import PageHeader from '../../components/common/PageHeader';
+import BookCover from '../../components/common/BookCover';
 import BookFormModal from './BookFormModal';
 import { useAuth } from '../../context/AuthContext';
 import { isStaff } from '../../constants/menu';
 import bookApi from '../../api/bookApi';
 import categoryApi from '../../api/categoryApi';
+
+const COVER_COLORS = ['#dce8c8', '#e9c987', '#c7d9de', '#e9b9a2', '#d2c4dd', '#c8ded2'];
 
 export default function BookListPage() {
   const [books, setBooks] = useState([]);
@@ -121,22 +124,29 @@ export default function BookListPage() {
           </div>
 
           <div className="row g-3">
-            {books.map((b) => (
+            {books.map((b, index) => (
               <div key={b._id} className="col-12 col-sm-6 col-lg-4 col-xl-3">
-                <div className="card h-100">
+                <article className="card catalog-card h-100">
                   <div className="card-body d-flex flex-column">
-                    <div className="border rounded bg-light p-3 mb-3 d-flex align-items-center justify-content-center text-center" style={{ minHeight: 160 }}>
-                      <span className="fw-bold">{b.title}</span>
+                    <div className="catalog-card-cover">
+                      <span className="catalog-card-category">{b.category?.name || b.category || 'Sách hay'}</span>
+                      <div className="catalog-card-book" aria-hidden="true">
+                        <BookCover book={{ ...b, color: COVER_COLORS[index % COVER_COLORS.length], ink: '#20362b' }} flat />
+                      </div>
+                      <span className={`site-stock ${b.availableCopies > 0 ? 'is-available' : 'is-unavailable'}`}>
+                        <span />{b.availableCopies > 0 ? `Còn ${b.availableCopies} cuốn` : 'Đang được mượn'}
+                      </span>
                     </div>
-                    <div className="fw-bold text-truncate" title={b.title}>{b.title}</div>
-                    <div className="small text-muted text-truncate">{b.author}</div>
-                    <div className="d-flex justify-content-between align-items-center mt-2 mb-3">
-                      <span className={`badge ${b.availableCopies > 0 ? 'bg-success' : 'bg-secondary'}`}>{b.availableCopies > 0 ? `Còn ${b.availableCopies}` : 'Hết sách'}</span>
-                      {b.rating && <span className="small text-warning">★ {b.rating}</span>}
+                    <div className="catalog-card-info">
+                      <div className="fw-bold catalog-card-title" title={b.title}>{b.title}</div>
+                      <div className="small text-muted text-truncate">{b.author}</div>
                     </div>
-                    <Link to={`/books/${b._id}`} className="btn btn-outline-primary mt-auto">Xem chi tiết</Link>
+                    <div className="catalog-card-meta">
+                      <span>{b.rating ? <>★ {b.rating} <small>đánh giá</small></> : 'Tuyển chọn cho bạn'}</span>
+                      <Link to={`/books/${b._id}`} className="catalog-detail-link">Chi tiết <span aria-hidden="true">→</span></Link>
+                    </div>
                   </div>
-                </div>
+                </article>
               </div>
             ))}
 

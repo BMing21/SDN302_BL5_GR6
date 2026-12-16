@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi" data-bs-theme="dark">
+<html lang="vi" data-bs-theme="light">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -14,7 +14,7 @@
       // Áp dụng theme trước khi React render để không bị nháy màu
       (function () {
         var t = localStorage.getItem('fu-theme');
-        if (!t) t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        if (!t) t = 'light';
         document.documentElement.setAttribute('data-bs-theme', t);
       })();
     </script>
