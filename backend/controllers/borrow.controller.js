@@ -803,6 +803,100 @@ exports.extendBorrow = async (req, res, next) => {
 };
 
 
+exports.payFine = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+        const { paymentMethod } = req.body;
+        const collectorId = req.user.id;
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                error: "Borrow ID không hợp lệ",
+            });
+        }
+
+        if (
+            typeof paymentMethod !== "string" ||
+            !paymentMethod.trim()
+        ) {
+            return res.status(400).json({
+                error: "Vui lòng cung cấp phương thức thanh toán",
+            });
+        }
+
+        const borrow = await Borrow.findById(id);
+
+        if (!borrow) {
+            return res.status(404).json({
+                error: "Không tìm thấy phiếu mượn",
+            });
+        }
+
+        if (borrow.status !== "returned") {
+            return res.status(400).json({
+                error: "Chỉ được thanh toán tiền phạt sau khi đã trả sách",
+            });
+        }
+
+        if (borrow.fine <= 0) {
+            return res.status(400).json({
+                error: "Phiếu mượn không có tiền phạt cần thanh toán",
+            });
+        }
+
+        if (borrow.finePaid) {
+            return res.status(409).json({
+                error: "Tiền phạt của phiếu này đã được thanh toán",
+            });
+        }
+
+        const paidBorrow = await Borrow.findOneAndUpdate(
+            {
+                _id: id,
+                status: "returned",
+                fine: { $gt: 0 },
+                finePaid: { $ne: true },
+            },
+            {
+                $set: {
+                    finePaid: true,
+                    finePaidAt: new Date().toISOString(),
+                    finePaidBy: collectorId,
+                    paymentMethod: paymentMethod.trim(),
+                },
+            },
+            {
+                new: true,
+                runValidators: true,
+            }
+        );
+
+        if (!paidBorrow) {
+            return res.status(409).json({
+                error: "Khoản tiền phạt đã được thanh toán hoặc thay đổi trước đó",
+            });
+        }
+
+        return res.status(200).json({
+            message: "Thanh toán tiền phạt thành công",
+            data: {
+                borrowId: paidBorrow._id,
+                userId: paidBorrow.userId,
+                userName: paidBorrow.userName,
+                bookTitle: paidBorrow.bookTitle,
+                fine: paidBorrow.fine,
+                finePaid: paidBorrow.finePaid,
+                finePaidAt: paidBorrow.finePaidAt,
+                finePaidBy: paidBorrow.finePaidBy,
+                paymentMethod: paidBorrow.paymentMethod,
+            },
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+
 exports.today = today;
 exports.isValidDate = isValidDate;
 exports.daysBetween = daysBetween;

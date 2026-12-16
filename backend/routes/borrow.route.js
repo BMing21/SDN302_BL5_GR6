@@ -10,6 +10,7 @@ const {
     borrowBook,
     returnBook,
     extendBorrow,
+    payFine,
 } = require("../controllers/borrow.controller");
 const {
     authenticate,
@@ -67,5 +68,13 @@ router.patch(
     authorize("member"),
     asyncHandler(extendBorrow)
 );
+
+router.patch(
+    "/:id/pay-fine",
+    authenticate,
+    authorize("librarian", "admin"),
+    asyncHandler(payFine)
+);
+
 
 module.exports = router;
