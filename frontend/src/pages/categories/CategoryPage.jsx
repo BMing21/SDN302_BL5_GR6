@@ -1,10 +1,7 @@
 // Người phụ trách: Người 2 (Kho sách)
 import { useEffect, useState } from 'react';
-import { IconEdit, IconTrash, IconX } from '@tabler/icons-react';
 import PageHeader from '../../components/common/PageHeader';
 import categoryApi from '../../api/categoryApi';
-
-const DOTS = ['var(--lime)', 'var(--sky)', 'var(--coral)', 'var(--amber)', 'var(--lilac)', 'var(--mint)'];
 
 export default function CategoryPage() {
   const [categories, setCategories] = useState([]);
@@ -108,16 +105,16 @@ export default function CategoryPage() {
                 <form onSubmit={handleSubmit}>
                   <div className="card-body">
                     <div className="d-flex justify-content-between align-items-center mb-3">
-                      <h3 className="card-title mb-0">
+                      <h2 className="h5 mb-0">
                         {editingId ? 'Sửa danh mục' : 'Thêm danh mục mới'}
-                      </h3>
+                      </h2>
                       {editingId && (
                         <button
                           type="button"
-                          className="btn btn-ghost btn-sm text-secondary"
+                          className="btn btn-outline-secondary btn-sm"
                           onClick={resetForm}
                         >
-                          <IconX size={16} className="me-1" /> Hủy sửa
+                          Hủy sửa
                         </button>
                       )}
                     </div>
@@ -152,7 +149,7 @@ export default function CategoryPage() {
                       </button>
                       {editingId && (
                         <button
-                          className="btn btn-ghost"
+                          className="btn btn-secondary"
                           type="button"
                           onClick={resetForm}
                         >
@@ -172,57 +169,30 @@ export default function CategoryPage() {
                 <div className="alert alert-danger">{error}</div>
               ) : categories.length === 0 ? (
                 <div className="card">
-                  <div className="card-body text-center py-5 text-secondary">
+                  <div className="card-body text-center py-5 text-muted">
                     Chưa có danh mục nào. Hãy tạo danh mục đầu tiên ở bên trái!
                   </div>
                 </div>
               ) : (
-                <div className="row g-3">
-                  {categories.map((c, i) => (
-                    <div key={c._id} className="col-md-6">
-                      <div className={`card h-100 ${editingId === c._id ? 'border-primary' : ''}`}>
-                        <div className="card-body d-flex gap-3">
-                          <span
-                            style={{
-                              width: 12,
-                              height: 12,
-                              borderRadius: 4,
-                              marginTop: 7,
-                              flex: 'none',
-                              background: DOTS[i % DOTS.length],
-                            }}
-                          />
-                          <div className="flex-fill">
-                            <div className="fw-bold fs-3">{c.name}</div>
-                            <div className="small text-secondary mt-1">
-                              {c.description || 'Không có mô tả'}
-                            </div>
-                            <div className="small mt-2 text-lime fw-medium">
-                              {c.bookCount || 0} đầu sách
-                            </div>
-                          </div>
-                          <div className="d-flex flex-column gap-1">
-                            <button
-                              className="btn btn-ghost btn-icon"
-                              type="button"
-                              title="Sửa danh mục"
-                              onClick={() => handleStartEdit(c)}
-                            >
-                              <IconEdit size={17} />
-                            </button>
-                            <button
-                              className="btn btn-ghost btn-icon text-danger"
-                              type="button"
-                              title="Xóa danh mục"
-                              onClick={() => handleDelete(c)}
-                            >
-                              <IconTrash size={17} />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
+                <div className="card">
+                  <div className="table-responsive">
+                    <table className="table table-striped table-hover mb-0">
+                      <thead><tr><th>Danh mục</th><th>Mô tả</th><th>Số đầu sách</th><th>Thao tác</th></tr></thead>
+                      <tbody>
+                        {categories.map((category) => (
+                          <tr key={category._id} className={editingId === category._id ? 'table-active' : ''}>
+                            <td className="fw-bold">{category.name}</td>
+                            <td>{category.description || 'Không có mô tả'}</td>
+                            <td>{category.bookCount || 0}</td>
+                            <td className="text-nowrap">
+                              <button className="btn btn-sm btn-outline-primary me-1" type="button" onClick={() => handleStartEdit(category)}>Sửa</button>
+                              <button className="btn btn-sm btn-outline-danger" type="button" onClick={() => handleDelete(category)}>Xóa</button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               )}
             </div>

@@ -5,9 +5,9 @@ import Topbar from './Topbar';
 // Khung chung cho các trang sau khi đăng nhập: sidebar trái + topbar + nội dung
 export default function MainLayout() {
   return (
-    <div className="page">
+    <div className="min-vh-100 bg-white">
       <Sidebar />
-      <div className="page-wrapper">
+      <div>
         <Topbar />
         <Outlet />
       </div>

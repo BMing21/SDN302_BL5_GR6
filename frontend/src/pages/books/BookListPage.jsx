@@ -1,9 +1,7 @@
 // Người phụ trách: Người 2 (Kho sách)
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { IconPlus, IconSearch, IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
 import PageHeader from '../../components/common/PageHeader';
-import BookCover from '../../components/common/BookCover';
 import BookFormModal from './BookFormModal';
 import { useAuth } from '../../context/AuthContext';
 import { isStaff } from '../../constants/menu';
@@ -98,67 +96,47 @@ export default function BookListPage() {
         actions={
           staff && (
             <button className="btn btn-primary" type="button" onClick={() => setOpenForm(true)}>
-              <IconPlus size={17} className="me-1" /> Thêm sách
+              Thêm sách
             </button>
           )
         }
       />
       <div className="page-body">
         <div className="container-xl">
-          <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
-            <div className="pill-tabs">
-              <button
-                type="button"
-                className={`pill-tab ${selectedCategory === 'all' ? 'active' : ''}`}
-                onClick={() => handleCategoryChange('all')}
-              >
-                Tất cả
-              </button>
-              {categories.map((c) => (
-                <button
-                  key={c._id || c.name}
-                  type="button"
-                  className={`pill-tab ${selectedCategory === c.name ? 'active' : ''}`}
-                  onClick={() => handleCategoryChange(c.name)}
-                >
-                  {c.name}
-                </button>
-              ))}
+          <div className="row g-3 align-items-end mb-4">
+            <div className="col-12 col-md-4">
+              <label htmlFor="book-category" className="form-label">Danh mục</label>
+              <select id="book-category" className="form-select" value={selectedCategory} onChange={(event) => handleCategoryChange(event.target.value)}>
+                <option value="all">Tất cả danh mục</option>
+                {categories.map((category) => <option key={category._id || category.name} value={category.name}>{category.name}</option>)}
+              </select>
             </div>
-
-            <form onSubmit={handleSearchSubmit} className="d-flex gap-2">
-              <label className="input-pill mb-0" style={{ width: 280, padding: '0.45rem 1rem' }}>
-                <IconSearch size={16} className="text-secondary" />
-                <input
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder="Tên sách, tác giả, ISBN…"
-                />
-              </label>
-              <button type="submit" className="btn btn-outline btn-sm">Tìm</button>
+            <form onSubmit={handleSearchSubmit} className="col-12 col-md-8">
+              <label htmlFor="book-search" className="form-label">Tìm sách</label>
+              <div className="input-group">
+                <input id="book-search" className="form-control" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} placeholder="Tên sách, tác giả, ISBN…" />
+                <button type="submit" className="btn btn-outline-secondary">Tìm</button>
+              </div>
             </form>
           </div>
 
-          <div className="row g-4">
+          <div className="row g-3">
             {books.map((b) => (
-              <div key={b._id} className="col-6 col-md-4 col-xl-2">
-                <Link to={`/books/${b._id}`} className="book-tile">
-                  <BookCover book={b} />
-                  <div className="mt-3">
-                    <div className="fw-bold text-truncate" title={b.title}>{b.title}</div>
-                    <div className="small text-secondary text-truncate">{b.author}</div>
-                    <div className="d-flex justify-content-between align-items-center mt-2">
-                      {b.availableCopies > 0 ? (
-                        <span className="pill pill-lime">Còn {b.availableCopies}</span>
-                      ) : (
-                        <span className="pill pill-coral">Hết sách</span>
-                      )}
-                      {b.rating && (
-                        <span className="small text-warning fw-medium">★ {b.rating}</span>
-                      )}
+              <div key={b._id} className="col-12 col-sm-6 col-lg-4 col-xl-3">
+                <div className="card h-100">
+                  <div className="card-body d-flex flex-column">
+                    <div className="border rounded bg-light p-3 mb-3 d-flex align-items-center justify-content-center text-center" style={{ minHeight: 160 }}>
+                      <span className="fw-bold">{b.title}</span>
                     </div>
+                    <div className="fw-bold text-truncate" title={b.title}>{b.title}</div>
+                    <div className="small text-muted text-truncate">{b.author}</div>
+                    <div className="d-flex justify-content-between align-items-center mt-2 mb-3">
+                      <span className={`badge ${b.availableCopies > 0 ? 'bg-success' : 'bg-secondary'}`}>{b.availableCopies > 0 ? `Còn ${b.availableCopies}` : 'Hết sách'}</span>
+                      {b.rating && <span className="small text-warning">★ {b.rating}</span>}
+                    </div>
+                    <Link to={`/books/${b._id}`} className="btn btn-outline-primary mt-auto">Xem chi tiết</Link>
                   </div>
-                </Link>
+                </div>
               </div>
             ))}
 
@@ -176,17 +154,17 @@ export default function BookListPage() {
             <div className="d-flex justify-content-center align-items-center gap-2 mt-5">
               <button
                 type="button"
-                className="btn btn-ghost btn-sm"
+                className="btn btn-outline-secondary btn-sm"
                 disabled={page <= 1}
                 onClick={() => handlePageChange(page - 1)}
               >
-                <IconChevronLeft size={16} className="me-1" /> Trước
+                Trước
               </button>
               {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
                 <button
                   key={p}
                   type="button"
-                  className={`btn btn-sm ${p === page ? 'btn-primary' : 'btn-ghost'}`}
+                  className={`btn btn-sm ${p === page ? 'btn-primary' : 'btn-outline-secondary'}`}
                   onClick={() => handlePageChange(p)}
                 >
                   {p}
@@ -194,11 +172,11 @@ export default function BookListPage() {
               ))}
               <button
                 type="button"
-                className="btn btn-ghost btn-sm"
+                className="btn btn-outline-secondary btn-sm"
                 disabled={page >= totalPages}
                 onClick={() => handlePageChange(page + 1)}
               >
-                Sau <IconChevronRight size={16} className="ms-1" />
+                Sau
               </button>
             </div>
           )}

@@ -2,5 +2,15 @@
 // map có dạng { key: { label, color } } — color: lime | coral | sky | lilac | amber | mint | muted
 export default function StatusBadge({ value, map }) {
   const item = map[value] || { label: value, color: 'muted' };
-  return <span className={`pill pill-${item.color}`}>{item.label}</span>;
+  const colorClass = {
+    lime: 'bg-primary',
+    mint: 'bg-success',
+    coral: 'bg-danger',
+    amber: 'bg-warning text-dark',
+    sky: 'bg-info text-dark',
+    lilac: 'bg-secondary',
+    muted: 'bg-secondary',
+  }[item.color] || 'bg-secondary';
+
+  return <span className={`badge ${colorClass}`}>{item.label}</span>;
 }

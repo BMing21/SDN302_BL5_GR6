@@ -2,10 +2,10 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 
-// Template Tabler (đã bao gồm Bootstrap 5) - https://tabler.io
-import '@tabler/core/dist/css/tabler.min.css';
-import '@tabler/core/dist/js/tabler.min.js';
+// Giữ lại một số kiểu riêng cho các trang chưa được chuyển đổi; Bootstrap nạp sau để dùng giao diện mặc định.
 import './styles/app.css';
+import 'bootstrap/dist/css/bootstrap.min.css';
+import 'bootstrap/dist/js/bootstrap.bundle.min.js';
 
 import App from './App.jsx';
 import AuthProvider from './context/AuthProvider';

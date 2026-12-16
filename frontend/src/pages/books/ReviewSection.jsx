@@ -1,33 +1,18 @@
 // Người phụ trách: Người 2 (Kho sách)
 import { useEffect, useState } from 'react';
-import { IconTrash } from '@tabler/icons-react';
 import { useAuth } from '../../context/AuthContext';
 import reviewApi from '../../api/reviewApi';
 
 const InteractiveStars = ({ value, onChange }) => (
-  <span className="stars fs-2" style={{ cursor: 'pointer', userSelect: 'none' }}>
-    {[1, 2, 3, 4, 5].map((star) => (
-      <span
-        key={star}
-        onClick={() => onChange(star)}
-        style={{
-          color: star <= value ? 'var(--amber)' : 'rgba(255, 255, 255, 0.2)',
-          paddingRight: '4px',
-          display: 'inline-block',
-          transition: 'transform 0.1s',
-        }}
-        title={`${star} sao`}
-      >
-        ★
-      </span>
-    ))}
-  </span>
+  <select className="form-select" value={value} onChange={(event) => onChange(Number(event.target.value))} aria-label="Số sao đánh giá">
+    {[1, 2, 3, 4, 5].map((star) => <option key={star} value={star}>{star} sao</option>)}
+  </select>
 );
 
 const StaticStars = ({ value }) => (
-  <span className="stars">
+  <span className="text-warning">
     {'★'.repeat(Math.round(value || 5))}
-    <span style={{ opacity: 0.25 }}>{'★'.repeat(Math.max(0, 5 - Math.round(value || 5)))}</span>
+    <span className="opacity-25">{'★'.repeat(Math.max(0, 5 - Math.round(value || 5)))}</span>
   </span>
 );
 
@@ -122,8 +107,8 @@ export default function ReviewSection({ bookId, onReviewAdded }) {
                   </div>
 
                   <div className="mb-3">
+                    <label className="form-label">Đánh giá</label>
                     <InteractiveStars value={rating} onChange={setRating} />
-                    <span className="ms-2 small text-secondary">{rating} / 5 sao</span>
                   </div>
 
                   {submitError && (
@@ -186,10 +171,7 @@ export default function ReviewSection({ bookId, onReviewAdded }) {
                 <div key={r._id} className="card">
                   <div className="card-body">
                     <div className="d-flex align-items-center gap-3 mb-2">
-                      <span className="avatar avatar-sm bg-primary-lt">
-                        {(r.userName || 'B').charAt(0).toUpperCase()}
-                      </span>
-                      <div className="lh-sm">
+                      <div>
                         <div className="fw-bold">{r.userName || 'Bạn đọc'}</div>
                         <div className="small text-secondary">{dateStr}</div>
                       </div>
@@ -199,11 +181,11 @@ export default function ReviewSection({ bookId, onReviewAdded }) {
                       {canDelete && (
                         <button
                           type="button"
-                          className="btn btn-ghost btn-icon btn-sm text-secondary ms-2"
+                          className="btn btn-outline-danger btn-sm ms-2"
                           title="Xóa đánh giá"
                           onClick={() => handleDeleteReview(r._id)}
                         >
-                          <IconTrash size={15} />
+                          Xóa
                         </button>
                       )}
                     </div>
