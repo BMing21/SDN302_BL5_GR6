@@ -29,5 +29,7 @@
 - `frontend`: `npm run lint` thành công; còn cảnh báo về hooks/purity ở một số màn hình.
 - `frontend`: `npm run build` thành công; Vite cảnh báo bundle JavaScript lớn hơn 500 kB.
 - `backend`: `node --check` thành công với controller, route và script đã cập nhật; kiểm tra export của các endpoint mượn/trả và thử cấu hình policy bằng biến môi trường thành công.
+- Chạy thử thực tế: backend kết nối MongoDB và `/api` trả HTTP 200; frontend tại `http://localhost:5173/` trả HTTP 200 và tải được danh mục sách thật. Hai endpoint mượn trả HTTP 401 khi chưa đăng nhập như mong đợi.
+- Trong lúc khởi động, phát hiện route mượn dùng tên middleware không tồn tại; đã đổi sang `verifyToken` đúng với middleware hiện có.
 
 Các nhánh đã được tích hợp cục bộ trên `main`; chưa push lên GitHub.
