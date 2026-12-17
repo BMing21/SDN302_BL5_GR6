@@ -1,6 +1,7 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/user.model');
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Tạo token: lưu id, role, name -> verifyToken giải mã ra req.user
 const createToken = (user) => {
@@ -58,30 +59,46 @@ exports.login = async (req, resp, next) => {
 exports.register = async (req, resp, next) => {
     try {
         const { name, email, password, phone, studentId } = req.body;
+        const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
 
-        if (!name || !email || !password) {
+        if (!name || !normalizedEmail || !password) {
             return resp.status(400).json({ error: 'Vui lòng nhập họ tên, email và mật khẩu' });
+        }
+
+        if (!EMAIL_REGEX.test(normalizedEmail)) {
+            return resp.status(400).json({ error: 'Email không hợp lệ' });
+        }
+        if (!normalizedEmail.endsWith('@fpt.edu.vn')) {
+            return resp.status(400).json({ error: 'Độc giả chỉ được đăng ký bằng email @fpt.edu.vn' });
         }
 
         if (password.length < 6) {
             return resp.status(400).json({ error: 'Mật khẩu phải có ít nhất 6 ký tự' });
         }
 
-        const existed = await User.findOne({ email: email.toLowerCase().trim() });
+        const existed = await User.findOne({ email: normalizedEmail });
         if (existed) {
-            return resp.status(400).json({ error: `Email ${email} đã được sử dụng` });
+            return resp.status(409).json({ error: 'Tài khoản đã tồn tại' });
         }
 
         const hashedPassword = await bcrypt.hash(password, 10);
 
-        const user = await User.create({
-            name,
-            email,
-            password: hashedPassword,
-            role: 'member',
-            phone,
-            studentId,
-        });
+        let user;
+        try {
+            user = await User.create({
+                name,
+                email: normalizedEmail,
+                password: hashedPassword,
+                role: 'member',
+                phone,
+                studentId,
+            });
+        } catch (error) {
+            if (error.code === 11000 && error.keyPattern?.email) {
+                return resp.status(409).json({ error: 'Tài khoản đã tồn tại' });
+            }
+            throw error;
+        }
 
         return resp.status(201).json({
             token: createToken(user),

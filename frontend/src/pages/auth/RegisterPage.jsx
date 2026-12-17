@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 
 const EMPTY_FORM = { name: '', studentId: '', phone: '', email: '', password: '' };
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -24,6 +25,15 @@ export default function RegisterPage() {
       setError('Vui lòng nhập họ tên, email và mật khẩu');
       return;
     }
+    const email = form.email.trim().toLowerCase();
+    if (!EMAIL_REGEX.test(email)) {
+      setError('Email không hợp lệ');
+      return;
+    }
+    if (!email.endsWith('@fpt.edu.vn')) {
+      setError('Độc giả chỉ được đăng ký bằng email @fpt.edu.vn');
+      return;
+    }
     if (form.password.length < 6) {
       setError('Mật khẩu phải có ít nhất 6 ký tự');
       return;
@@ -31,7 +41,7 @@ export default function RegisterPage() {
 
     try {
       setLoading(true);
-      await register(form); // thành công -> AuthLayout tự chuyển trang
+      await register({ ...form, email }); // thành công -> AuthLayout tự chuyển trang
     } catch (err) {
       setError(err.message);
     } finally {
