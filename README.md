@@ -19,6 +19,14 @@ npm run dev          # http://localhost:5173
 
 Tài khoản mẫu được tạo bằng `SEED_PASSWORD` trong `backend/.env`; không có mật khẩu mẫu mặc định. Chỉ chạy seed với mật khẩu bạn tự đặt (ít nhất 6 ký tự).
 
+## Cấu hình khi deploy
+
+Frontend khi chạy production không được gọi `localhost`. Trên nền tảng deploy frontend (ví dụ Vercel), đặt biến môi trường `VITE_API_URL` thành URL API đầy đủ, có hậu tố `/api`, ví dụ `https://<backend-domain>/api`, sau đó chạy deploy lại để Vite đưa giá trị vào bản build. `frontend/.env.example` chỉ dùng cho phát triển local.
+
+Trên backend (ví dụ Render), đặt `CLIENT_URL` bằng domain frontend, không có dấu `/` ở cuối. Nếu frontend có nhiều domain, phân tách bằng dấu phẩy. Đảm bảo `MONGO_URI` trỏ tới MongoDB có thể truy cập từ backend.
+
+Kiểm tra URL `https://<backend-domain>/api` trả HTTP 200 trước khi kiểm tra đăng nhập trên frontend.
+
 Các quy tắc mượn sách có thể cấu hình qua biến môi trường: `FINE_PER_DAY`, `MAX_ACTIVE_BORROWS`, `BORROW_DAYS`, `RENEWAL_DAYS` ở backend và các biến `VITE_*` tương ứng ở frontend. Giá trị mẫu nằm trong `.env.example`.
 
 ## Cấu trúc
