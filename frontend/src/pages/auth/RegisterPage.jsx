@@ -71,7 +71,7 @@ export default function RegisterPage() {
         </div>
         <div className="mb-4">
           <label className="form-label" htmlFor="password">Mật khẩu</label>
-          <input id="password" name="password" type="password" className="form-control" placeholder="Tối thiểu 6 ký tự"
+          <input id="password" name="password" type="password" autoComplete="new-password" className="form-control" placeholder="Tối thiểu 6 ký tự"
             value={form.password} onChange={handleChange} />
         </div>
         <button type="submit" className="btn btn-primary btn-lg w-100" disabled={loading}>
