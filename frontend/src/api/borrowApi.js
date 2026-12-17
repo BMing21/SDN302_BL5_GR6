@@ -17,7 +17,8 @@ const borrowApi = {
 
   // Thủ thư duyệt hoặc từ chối yêu cầu
   approve: (borrowId) => axiosClient.patch(`/borrows/${borrowId}/approve`),
-  reject: (borrowId, reason) => axiosClient.patch(`/borrows/${borrowId}/reject`, { reason }),
+  reject: (borrowId, rejectReason) =>
+    axiosClient.patch(`/borrows/${borrowId}/reject`, { rejectReason }),
 
   // Gia hạn phiếu mượn (tối đa một lần)
   extend: (borrowId) => axiosClient.patch(`/borrows/${borrowId}/extend`),

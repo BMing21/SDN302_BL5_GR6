@@ -60,7 +60,16 @@ export default function ReaderHomePage() {
     setRenewing(borrow._id);
     setError('');
     try {
-      const updated = await borrowApi.extend(borrow._id);
+      const response = await borrowApi.extend(borrow._id);
+      const updated = response?.data?.borrow
+        || response?.data
+        || response?.borrow
+        || response;
+
+      if (!updated?._id) {
+        throw new Error('Máy chủ không trả về phiếu mượn đã gia hạn hợp lệ.');
+      }
+
       setBorrows((items) => items.map((item) => item._id === updated._id ? updated : item));
     } catch (err) {
       setError(err.message);
