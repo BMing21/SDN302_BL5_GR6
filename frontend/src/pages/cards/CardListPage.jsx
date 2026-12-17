@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import PageHeader from '../../components/common/PageHeader';
 import StatusBadge from '../../components/common/StatusBadge';
 import MemberCard from '../../components/common/MemberCard';
-import CardFormModal from './CardFormModal';
 import cardApi from '../../api/cardApi';
 import { CARD_STATUS } from '../../constants/sampleData';
 
@@ -18,19 +17,21 @@ const formatDate = (date) => new Date(date).toLocaleDateString('vi-VN');
 
 export default function CardListPage() {
   const [cards, setCards] = useState([]);
+  const [requests, setRequests] = useState([]);
   const [status, setStatus] = useState('all');
   const [keyword, setKeyword] = useState('');
   const [selectedId, setSelectedId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [openForm, setOpenForm] = useState(false);
+  const [issuingRequest, setIssuingRequest] = useState('');
 
   // Tải danh sách khi đổi tab / gõ tìm kiếm
   useEffect(() => {
     const timer = setTimeout(() => {
-      cardApi.getAll({ status, keyword })
-        .then((data) => {
-          setCards(data);
+      Promise.all([cardApi.getAll({ status, keyword }), cardApi.getRequests()])
+        .then(([cardData, requestData]) => {
+          setCards(cardData);
+          setRequests(requestData);
           setError('');
         })
         .catch((err) => setError(err.message))
@@ -63,22 +64,61 @@ export default function CardListPage() {
     }
   };
 
-  const handleCreated = (card) => {
-    setCards([card, ...cards]);
-    setSelectedId(card._id);
+  const handleIssueRequest = async (request) => {
+    setIssuingRequest(request._id);
+    setError('');
+    try {
+      const card = await cardApi.issueRequest(request._id);
+      setRequests((items) => items.filter((item) => item._id !== request._id));
+      setCards((items) => [card, ...items]);
+      setSelectedId(card._id);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setIssuingRequest('');
+    }
   };
 
   return (
     <>
       <PageHeader
         title="Thẻ thư viện"
-        subtitle={loading ? 'Đang tải…' : `${cards.length} thẻ`}
-        actions={
-          <button className="btn btn-primary" type="button" onClick={() => setOpenForm(true)}>Cấp thẻ mới</button>
-        }
+        subtitle={loading ? 'Đang tải…' : `${cards.length} thẻ · ${requests.length} yêu cầu chờ cấp`}
       />
       <div className="py-3">
         <div className="container-xl">
+          {requests.length > 0 && (
+            <div className="card mb-4">
+              <div className="card-header">
+                <h2 className="h5 mb-0">Yêu cầu đăng ký thẻ</h2>
+              </div>
+              <div className="table-responsive">
+                <table className="table table-striped table-hover mb-0">
+                  <thead><tr><th>Độc giả</th><th>MSSV</th><th>Ngày đăng ký</th><th className="w-1">Thao tác</th></tr></thead>
+                  <tbody>
+                    {requests.map((request) => (
+                      <tr key={request._id}>
+                        <td>{request.userId?.name || 'Không tìm thấy độc giả'}</td>
+                        <td>{request.userId?.studentId || '—'}</td>
+                        <td>{formatDate(request.createdAt)}</td>
+                        <td>
+                          <button
+                            className="btn btn-sm btn-primary text-nowrap"
+                            type="button"
+                            disabled={issuingRequest === request._id}
+                            onClick={() => handleIssueRequest(request)}
+                          >
+                            {issuingRequest === request._id ? 'Đang cấp…' : 'Cấp thẻ'}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
           <div className="row g-3 align-items-end mb-3">
             <div className="col-12 col-md-4">
               <label className="form-label" htmlFor="card-status">Trạng thái</label>
@@ -149,7 +189,6 @@ export default function CardListPage() {
         </div>
       </div>
 
-      <CardFormModal open={openForm} onClose={() => setOpenForm(false)} onSaved={handleCreated} />
     </>
   );
 }

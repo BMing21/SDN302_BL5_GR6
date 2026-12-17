@@ -59,7 +59,7 @@ export default function MemberListPage() {
         title="Thành viên"
         subtitle={loading ? 'Đang tải…' : `${users.length} tài khoản`}
         actions={
-          <button className="btn btn-primary" type="button" onClick={() => setShowCreate(true)}>Thêm thành viên</button>
+          <button className="btn btn-primary" type="button" onClick={() => setShowCreate(true)}>Tạo tài khoản nhân viên</button>
         }
       />
       <div className="py-3">

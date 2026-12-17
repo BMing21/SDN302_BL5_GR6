@@ -21,7 +21,7 @@ router.put('/me', updateMe);
 // Danh sách: admin xem tất cả, thủ thư chỉ thấy độc giả (để lập phiếu mượn, cấp thẻ)
 router.get('/', authorize('admin', 'librarian'), getUsers);
 
-// Quản trị tài khoản: chỉ admin (tạo tài khoản, đổi vai trò, khóa / mở - KHÔNG sửa thông tin cá nhân)
+// Quản trị tài khoản: admin tạo nhân viên, đổi vai trò và khóa / mở tài khoản
 router.get('/:id', authorize('admin'), getUserById);
 router.post('/', authorize('admin'), createUser);
 router.patch('/:id/role', authorize('admin'), updateUserRole);

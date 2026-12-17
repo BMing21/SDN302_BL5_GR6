@@ -10,8 +10,10 @@ const cardApi = {
   // Thẻ của người đang đăng nhập (độc giả)
   getMe: () => axiosClient.get('/cards/me'),
 
-  // Cấp thẻ cho độc giả
-  create: (userId) => axiosClient.post('/cards', { userId }),
+  // Độc giả gửi yêu cầu cấp thẻ; thủ thư xem và cấp thẻ từ hàng chờ
+  request: () => axiosClient.post('/cards/request'),
+  getRequests: () => axiosClient.get('/cards/requests'),
+  issueRequest: (id) => axiosClient.patch(`/cards/requests/${id}/issue`),
 
   // Khóa / mở thẻ: status = 'active' | 'locked'
   updateStatus: (id, status) => axiosClient.patch(`/cards/${id}/status`, { status }),

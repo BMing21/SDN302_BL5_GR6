@@ -6,6 +6,7 @@ import userApi from '../../api/userApi';
 import { ROLE_LABELS } from '../../constants/sampleData';
 
 export default function RoleFormModal({ user, onClose, onSaved }) {
+  const roleOptions = Object.entries(ROLE_LABELS).filter(([key]) => key !== 'member' || key === user.role);
   const [role, setRole] = useState(user.role);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -62,9 +63,9 @@ export default function RoleFormModal({ user, onClose, onSaved }) {
 
         <label className="form-label">Vai trò</label>
         <select className="form-select" value={role} onChange={(event) => setRole(event.target.value)}>
-          {Object.entries(ROLE_LABELS).map(([key, value]) => <option key={key} value={key}>{value.label}</option>)}
+          {roleOptions.map(([key, value]) => <option key={key} value={key}>{value.label}</option>)}
         </select>
-        <div className="form-text">Admin chỉ đổi vai trò và khóa tài khoản. Thông tin cá nhân do người dùng tự cập nhật.</div>
+        <div className="form-text">Admin không thể đổi vai trò sang độc giả; độc giả tự đăng ký tài khoản.</div>
       </form>
     </Modal>
   );

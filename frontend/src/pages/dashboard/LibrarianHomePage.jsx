@@ -7,13 +7,12 @@ import StatCard from '../../components/common/StatCard';
 import StatusBadge from '../../components/common/StatusBadge';
 import BorrowFormModal from '../borrows/BorrowFormModal';
 import BookFormModal from '../books/BookFormModal';
-import CardFormModal from '../cards/CardFormModal';
 import { BOOKS, BORROWS, BORROW_STATUS, TODAY } from '../../constants/sampleData';
 
 const daysBetween = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 86400000);
 
 export default function LibrarianHomePage() {
-  const [modal, setModal] = useState(null); // 'borrow' | 'book' | 'card' | null
+  const [modal, setModal] = useState(null); // 'borrow' | 'book' | null
   const close = () => setModal(null);
 
   // Phiếu cần chú ý: quá hạn hoặc còn ≤ 3 ngày
@@ -24,7 +23,7 @@ export default function LibrarianHomePage() {
     { key: 'borrow', title: 'Lập phiếu mượn', text: 'Cho bạn đọc mượn sách' },
     { key: 'return', title: 'Mượn / trả', text: 'Xem sổ mượn trả', to: '/borrows' },
     { key: 'book', title: 'Thêm sách', text: 'Thêm sách vào kho' },
-    { key: 'card', title: 'Cấp thẻ', text: 'Cấp thẻ cho độc giả' },
+    { key: 'card', title: 'Yêu cầu thẻ', text: 'Duyệt yêu cầu và cấp thẻ', to: '/cards' },
   ];
 
   return (
@@ -97,7 +96,6 @@ export default function LibrarianHomePage() {
 
       <BorrowFormModal open={modal === 'borrow'} onClose={close} />
       <BookFormModal open={modal === 'book'} onClose={close} />
-      <CardFormModal open={modal === 'card'} onClose={close} />
     </>
   );
 }

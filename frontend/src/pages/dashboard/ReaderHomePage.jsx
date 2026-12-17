@@ -23,6 +23,7 @@ export default function ReaderHomePage() {
   const [card, setCard] = useState(null);
   const [borrows, setBorrows] = useState([]);
   const [error, setError] = useState('');
+  const [requestingCard, setRequestingCard] = useState(false);
   const [renewing, setRenewing] = useState('');
   const [cancelling, setCancelling] = useState('');
   const today = localToday();
@@ -33,6 +34,18 @@ export default function ReaderHomePage() {
       .then(setBorrows)
       .catch((err) => setError(err.message));
   }, []);
+
+  const handleRequestCard = async () => {
+    setRequestingCard(true);
+    setError('');
+    try {
+      setCard(await cardApi.request());
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setRequestingCard(false);
+    }
+  };
 
   const loans = borrows.filter((borrow) => ['borrowed', 'overdue'].includes(borrow.status));
   const history = borrows.filter((borrow) => borrow.status === 'returned');
@@ -82,7 +95,17 @@ export default function ReaderHomePage() {
           {error && <div className="alert alert-danger" role="alert">{error}</div>}
           <div className="row g-4">
             <div className="col-lg-4 d-flex flex-column gap-3">
-              {card ? (
+              {card?.status === 'pending' ? (
+                <div className="card">
+                  <div className="card-body">
+                    <h2 className="h5">Yêu cầu cấp thẻ đang chờ</h2>
+                    <p className="text-muted mb-0">
+                      Thủ thư sẽ kiểm tra và cấp thẻ cho bạn tại quầy.
+                      {card.requestDate && ` Ngày gửi: ${new Date(card.requestDate).toLocaleDateString('vi-VN')}.`}
+                    </p>
+                  </div>
+                </div>
+              ) : card ? (
                 <>
                   <MemberCard card={card} />
                   {card.currentStatus === 'locked' && <div className="alert alert-danger">Thẻ đang bị khóa. Vui lòng liên hệ quầy thủ thư.</div>}
@@ -91,7 +114,10 @@ export default function ReaderHomePage() {
               ) : (
                 <div className="card"><div className="card-body">
                   <h2 className="h5">Bạn chưa có thẻ thư viện</h2>
-                  <p className="text-muted mb-0">Mang thẻ sinh viên đến quầy thủ thư để được cấp thẻ và bắt đầu mượn sách.</p>
+                  <p className="text-muted">Gửi yêu cầu đăng ký; thủ thư sẽ kiểm tra và cấp thẻ cho bạn.</p>
+                  <button className="btn btn-primary" type="button" disabled={requestingCard} onClick={handleRequestCard}>
+                    {requestingCard ? 'Đang gửi yêu cầu…' : 'Đăng ký thẻ thư viện'}
+                  </button>
                 </div>
                 </div>
               )}

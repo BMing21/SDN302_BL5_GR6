@@ -1,8 +1,10 @@
 const {
     getCards,
     getMyCard,
+    requestCard,
+    getCardRequests,
     getCardById,
-    createCard,
+    issueCardRequest,
     updateCardStatus,
     renewCard,
 } = require('../controllers/card.controller');
@@ -18,11 +20,15 @@ router.use(verifyToken);
 
 // Thẻ của chính mình (độc giả) - khai báo TRƯỚC '/:id'
 router.get('/me', getMyCard);
+router.post('/request', authorize('member'), requestCard);
 
-// Quản lý thẻ: chỉ thủ thư
+// Yêu cầu cấp thẻ: chỉ thủ thư
+router.get('/requests', librarian, getCardRequests);
+router.patch('/requests/:id/issue', librarian, issueCardRequest);
+
+// Quản lý thẻ đã cấp: chỉ thủ thư
 router.get('/', librarian, getCards);
 router.get('/:id', librarian, getCardById);
-router.post('/', librarian, createCard);
 router.patch('/:id/status', librarian, updateCardStatus);
 router.patch('/:id/renew', librarian, renewCard);
 

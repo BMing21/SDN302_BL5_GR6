@@ -2,6 +2,7 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const User = require('../models/user.model');
+const STAFF_ROLES = User.ROLES.filter((role) => role !== 'member');
 
 // Các trường được phép sửa (không cho sửa email, password qua API này)
 const pickProfile = ({ name, phone, studentId }) => ({ name, phone, studentId });
@@ -82,7 +83,7 @@ exports.getUserById = async (req, resp, next) => {
     }
 };
 
-// [POST] /api/users (admin) - tạo tài khoản với vai trò bất kỳ
+// [POST] /api/users (admin) - chỉ tạo tài khoản nhân viên; độc giả tự đăng ký
 exports.createUser = async (req, resp, next) => {
     try {
         const name = clean(req.body.name);
@@ -91,12 +92,15 @@ exports.createUser = async (req, resp, next) => {
         const studentId = clean(req.body.studentId)?.toUpperCase();
         const { password, role } = req.body;
 
+        if (!STAFF_ROLES.includes(role)) {
+            return resp.status(400).json({
+                error: 'Admin chỉ có thể tạo tài khoản nhân viên; độc giả phải tự đăng ký',
+            });
+        }
+
         const invalid = validateProfile({ name, email, phone, studentId }, { requireEmail: true });
         if (invalid) {
             return resp.status(400).json({ error: invalid });
-        }
-        if (role && !User.ROLES.includes(role)) {
-            return resp.status(400).json({ error: `Vai trò không hợp lệ: ${role}` });
         }
         if (typeof password !== 'string' || password.length < 6) {
             return resp.status(400).json({ error: 'Mật khẩu phải có ít nhất 6 ký tự' });
@@ -114,7 +118,7 @@ exports.createUser = async (req, resp, next) => {
             email,
             phone,
             studentId,
-            role: role || 'member',
+            role,
             password: await bcrypt.hash(password, 10),
         });
 
@@ -138,6 +142,11 @@ exports.updateUserRole = async (req, resp, next) => {
         }
         if (!User.ROLES.includes(role)) {
             return resp.status(400).json({ error: `Vai trò không hợp lệ: ${role}` });
+        }
+        if (role === 'member') {
+            return resp.status(400).json({
+                error: 'Admin không thể đổi vai trò thành độc giả; độc giả phải tự đăng ký',
+            });
         }
         if (id === req.user.id) {
             return resp.status(400).json({ error: 'Không thể tự đổi vai trò của mình' });

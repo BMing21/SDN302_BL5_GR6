@@ -1,11 +1,12 @@
 // Người phụ trách: Người 1 (Thành viên & thẻ thư viện)
-// Admin tạo tài khoản mới (sau đó thông tin cá nhân do chính người dùng tự sửa trong Hồ sơ)
+// Admin chỉ tạo tài khoản nhân viên; độc giả tự đăng ký tài khoản.
 import { useState } from 'react';
 import Modal from '../../components/common/Modal';
 import userApi from '../../api/userApi';
 import { ROLE_LABELS } from '../../constants/sampleData';
 
-const EMPTY_FORM = { name: '', email: '', role: 'member', studentId: '', phone: '', password: '' };
+const STAFF_ROLES = Object.entries(ROLE_LABELS).filter(([role]) => role !== 'member');
+const EMPTY_FORM = { name: '', email: '', role: 'librarian', studentId: '', phone: '', password: '' };
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEX = /^0\d{9}$/;
@@ -61,7 +62,7 @@ export default function MemberFormModal({ onClose, onSaved }) {
     <Modal
       open
       onClose={onClose}
-      title="Thêm thành viên"
+      title="Tạo tài khoản nhân viên"
       footer={
         <>
           <button type="button" className="btn btn-secondary" onClick={onClose}>Hủy</button>
@@ -83,9 +84,9 @@ export default function MemberFormModal({ onClose, onSaved }) {
             <input name="email" type="email" className="form-control" placeholder="ban@fpt.edu.vn" value={form.email} onChange={handleChange} />
           </div>
           <div className="col-md-5">
-            <label className="form-label">Vai trò</label>
+            <label className="form-label">Vai trò nhân viên</label>
             <select className="form-select" value={form.role} onChange={(event) => setForm({ ...form, role: event.target.value })}>
-              {Object.entries(ROLE_LABELS).map(([key, value]) => <option key={key} value={key}>{value.label}</option>)}
+              {STAFF_ROLES.map(([key, value]) => <option key={key} value={key}>{value.label}</option>)}
             </select>
           </div>
           <div className="col-md-6">
@@ -102,7 +103,7 @@ export default function MemberFormModal({ onClose, onSaved }) {
               value={form.password} onChange={handleChange} />
           </div>
         </div>
-        <div className="form-text">Sau khi tạo, thông tin cá nhân do chính người dùng tự cập nhật trong Hồ sơ.</div>
+        <div className="form-text">Độc giả tự đăng ký tài khoản. Sau khi tạo, nhân viên tự cập nhật thông tin cá nhân trong Hồ sơ.</div>
       </form>
     </Modal>
   );

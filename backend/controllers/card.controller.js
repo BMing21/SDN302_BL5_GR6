@@ -1,6 +1,7 @@
 // Người phụ trách: Người 1
 const mongoose = require('mongoose');
 const Card = require('../models/card.model');
+const CardRequest = require('../models/cardRequest.model');
 const User = require('../models/user.model');
 
 const USER_FIELDS = 'name email studentId phone';
@@ -52,11 +53,63 @@ exports.getCards = async (req, resp, next) => {
 exports.getMyCard = async (req, resp, next) => {
     try {
         const card = await Card.findOne({ userId: req.user.id }).populate('userId', USER_FIELDS);
-        if (!card) {
-            return resp.status(404).json({ error: 'Bạn chưa có thẻ thư viện' });
+        if (card) {
+            return resp.status(200).json(card);
         }
 
-        return resp.status(200).json(card);
+        const request = await CardRequest.findOne({ userId: req.user.id });
+        if (request) {
+            return resp.status(200).json({
+                _id: request._id,
+                status: 'pending',
+                requestDate: request.createdAt,
+            });
+        }
+
+        return resp.status(404).json({ error: 'Bạn chưa có thẻ thư viện hoặc yêu cầu cấp thẻ' });
+    } catch (error) {
+        next(error);
+    }
+};
+
+// [POST] /api/cards/request (member) - gửi yêu cầu cấp thẻ
+exports.requestCard = async (req, resp, next) => {
+    try {
+        const user = await User.findById(req.user.id).select('_id role');
+        if (!user || user.role !== 'member') {
+            return resp.status(404).json({ error: 'Không tìm thấy độc giả hợp lệ' });
+        }
+
+        const [card, existingRequest] = await Promise.all([
+            Card.findOne({ userId: user._id }),
+            CardRequest.findOne({ userId: user._id }),
+        ]);
+
+        if (card) {
+            return resp.status(409).json({ error: 'Bạn đã có thẻ thư viện' });
+        }
+        if (existingRequest) {
+            return resp.status(409).json({ error: 'Yêu cầu cấp thẻ của bạn đang chờ thủ thư xử lý' });
+        }
+
+        const request = await CardRequest.create({ userId: user._id });
+        return resp.status(201).json({
+            _id: request._id,
+            status: 'pending',
+            requestDate: request.createdAt,
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+// [GET] /api/cards/requests (librarian) - danh sách yêu cầu đang chờ cấp
+exports.getCardRequests = async (req, resp, next) => {
+    try {
+        const requests = await CardRequest.find()
+            .populate('userId', USER_FIELDS)
+            .sort({ createdAt: 1 });
+        return resp.status(200).json(requests);
     } catch (error) {
         next(error);
     }
@@ -82,37 +135,38 @@ exports.getCardById = async (req, resp, next) => {
     }
 };
 
-// [POST] /api/cards (librarian) - cấp thẻ. Body: { userId }
-exports.createCard = async (req, resp, next) => {
+// [PATCH] /api/cards/requests/:id/issue (librarian) - duyệt yêu cầu và cấp thẻ
+exports.issueCardRequest = async (req, resp, next) => {
     try {
-        const { userId } = req.body;
-
-        if (!mongoose.Types.ObjectId.isValid(userId)) {
-            return resp.status(400).json({ error: 'Vui lòng chọn độc giả hợp lệ' });
+        const { id } = req.params;
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return resp.status(400).json({ error: `Invalid cardRequestId: ${id}` });
         }
 
-        const user = await User.findById(userId);
-        if (!user) {
-            return resp.status(404).json({ error: 'Không tìm thấy độc giả' });
+        const request = await CardRequest.findById(id).populate('userId', USER_FIELDS);
+        if (!request) {
+            return resp.status(404).json({ error: 'Không tìm thấy yêu cầu cấp thẻ đang chờ' });
         }
-        if (user.role !== 'member') {
-            return resp.status(400).json({ error: 'Chỉ cấp thẻ cho độc giả' });
+        const user = request.userId
+            ? await User.findById(request.userId._id).select('_id role')
+            : null;
+        if (!user || user.role !== 'member') {
+            return resp.status(400).json({ error: 'Yêu cầu không thuộc về một độc giả hợp lệ' });
         }
-
-        const existed = await Card.findOne({ userId });
-        if (existed) {
-            return resp.status(400).json({ error: `${user.name} đã có thẻ ${existed.cardCode}` });
+        if (await Card.exists({ userId: user._id })) {
+            return resp.status(409).json({ error: 'Độc giả này đã có thẻ thư viện' });
         }
 
         const issueDate = new Date();
         const card = await Card.create({
-            userId,
+            userId: user._id,
             cardCode: await generateCardCode(),
             issueDate,
             expiryDate: addOneYear(issueDate),
             status: 'active',
         });
 
+        await CardRequest.deleteOne({ _id: request._id });
         await card.populate('userId', USER_FIELDS);
         return resp.status(201).json(card);
     } catch (error) {
